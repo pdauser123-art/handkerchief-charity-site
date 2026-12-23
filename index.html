@@ -389,6 +389,21 @@
     .st-shipped { background: var(--sage); color: #fff; }
     .st-cancelled { background: var(--seal-tint); color: var(--seal); }
 
+    .st-img-row {
+      display: flex; align-items: center; gap: 10px; padding: 8px;
+      border-radius: 12px; background: #fff; border: 1px solid var(--line);
+    }
+    .st-img-row img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line); }
+    .st-img-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .st-img-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .upload-label-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      background: var(--sage-tint); color: var(--sage-dark); border: 1px solid rgba(79,109,86,0.25);
+      cursor: pointer; transition: background .16s ease;
+    }
+    .upload-label-btn:hover { background: var(--sage); color: #fff; }
+
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 50; background: rgba(20, 18, 16, 0.62);
@@ -482,14 +497,14 @@
         <div class="quota-box">
           <div class="quota-top">
             <span>本次結緣剩餘名額</span>
-            <span>共 <strong id="heroStyleCount">6</strong> 款・每人限 <strong>1</strong> 條</span>
+            <span>共 <strong id="heroStyleCount">--</strong> 款・每人限 <strong>1</strong> 條</span>
           </div>
           <div class="quota-num-row">
-            <span id="heroTotalRemain" class="quota-big">75</span>
-            <span class="quota-sub">/ <span id="heroTotalMax">75</span> 條可結緣</span>
+            <span id="heroTotalRemain" class="quota-big">--</span>
+            <span class="quota-sub">/ <span id="heroTotalMax">--</span> 條可結緣</span>
           </div>
           <div class="progress-track">
-            <div id="heroProgressBar" class="progress-fill" style="width:100%"></div>
+            <div id="heroProgressBar" class="progress-fill" style="width:0%"></div>
           </div>
         </div>
 
@@ -662,7 +677,7 @@
       <form id="adminLoginForm" style="display:flex;flex-direction:column;gap:12px">
         <input id="adminPwdInput" class="input" style="text-align:center;letter-spacing:0.2em;font-size:18px" type="password" placeholder="請輸入管理密碼" />
         <p id="adminLoginErr" class="hidden" style="font-size:13px;color:var(--seal);font-weight:600">密碼不正確，請重新輸入</p>
-        <button type="submit" class="submit-btn" style="padding:12px">進入後台</button>
+        <button type="submit" id="adminLoginSubmitBtn" class="submit-btn" style="padding:12px">進入後台</button>
       </form>
     </section>
 
@@ -808,13 +823,22 @@
         <div class="field"><label for="stTitle">款式名稱 <span class="req">*</span></label><input id="stTitle" class="input" type="text" placeholder="《靜心呼吸・平安手巾》" /></div>
         <div class="field"><label for="stSubtitle">副標題／出處（選填）</label><input id="stSubtitle" class="input" type="text" /></div>
         <div class="field"><label for="stDesc">寓意與簡介（選填）</label><textarea id="stDesc" class="input" rows="3"></textarea></div>
-        <div class="bank-box" style="gap:8px">
-          <div style="font-size:12.5px;font-weight:700">自訂封面圖（選填，留空保留內建圖）</div>
-          <input id="stImageFile" type="file" accept="image/*" style="font-size:12px" />
-          <input id="stImageUrl" class="input" type="url" placeholder="或貼上圖片網址 https://..." style="background:#fff;padding:8px 12px;font-size:13.5px" />
-          <div id="stPreviewWrap" class="hidden" style="display:flex;align-items:center;gap:10px;padding-top:4px">
-            <img id="stPreviewImg" src="" alt="預覽圖" style="width:56px;height:56px;border-radius:10px;object-fit:cover;border:1px solid var(--line)" />
-            <button type="button" id="clearStImageBtn" style="font-size:12px;color:var(--seal);text-decoration:underline">清除自訂圖</button>
+        <div class="bank-box" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="font-size:13px;font-weight:700">款式圖片管理（第 1 張為封面，最多 6 張輪播）</div>
+            <button type="button" id="resetStImagesBtn" class="hidden" style="font-size:12px;color:var(--sage);font-weight:600;text-decoration:underline">↺ 恢復預設內建圖</button>
+          </div>
+          <div id="stImagesList" style="display:flex;flex-direction:column;gap:8px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:4px">
+            <label class="upload-label-btn">
+              ＋ 上傳圖片（可多選）
+              <input id="stImageFile" type="file" accept="image/*" multiple class="sr-only" />
+            </label>
+            <span class="hint">會自動壓縮為輕量 WebP 圖檔</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <input id="stImageUrl" class="input" type="url" placeholder="或貼上圖片網址 https://..." style="flex:1;min-width:0;background:#fff;padding:8px 12px;font-size:13px" />
+            <button type="button" id="addStImageUrlBtn" class="mini-btn sage" style="padding:0 14px;border-radius:12px;flex-shrink:0">加入網址</button>
           </div>
         </div>
         <label style="display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
@@ -832,7 +856,7 @@
   <!-- 彈窗：確認刪除 -->
   <div id="confirmDeleteModal" class="modal-backdrop hidden">
     <div class="modal-sheet" style="max-width:360px;text-align:center">
-      <h3 class="serif" style="font-size:18px">確定要刪除此款式嗎？</h3>
+      <h3 id="confirmDeleteTitle" class="serif" style="font-size:18px">確定要刪除嗎？</h3>
       <p id="confirmDeleteDesc" style="font-size:13.5px;color:var(--ink-sub)"></p>
       <div style="display:flex;justify-content:center;gap:10px">
         <button type="button" id="cancelDeleteBtn" class="btn-secondary" style="padding:8px 16px;font-size:13.5px">取消</button>
@@ -997,8 +1021,8 @@
       let currentFilter = 'all';
       let adminAuthed = false;
       let lastCreatedId = null;
-      let pendingDeleteStyleId = null;
-      let uploadedImageData = '';
+      let pendingDeleteTarget = null;
+      let editingGallery = [];
       let toastTimer = null;
       let cardActiveImgIdx = {};
       let lightboxItems = [];
@@ -1049,11 +1073,27 @@
         return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
       }
 
-      function getStyleGallery(s) {
-        if (!s) return [{ src: DEFAULT_PLACEHOLDER_IMG, caption: '' }];
-        if (s.image) return [{ src: s.image, caption: '封面圖' }];
+      function parseStyleImagesRaw(s) {
+        if (!s) return [];
+        const raw = String(s.image || '').trim();
+        if (raw.startsWith('[')) {
+          try {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) {
+              return arr
+                .filter(it => it && typeof it.src === 'string' && it.src.trim())
+                .map(it => ({ src: it.src.trim(), caption: String(it.caption || '').trim() }));
+            }
+          } catch (e) {}
+        }
+        if (raw) return [{ src: raw, caption: '封面圖' }];
         const built = BUILT_IN_GALLERY[s.id];
-        return (Array.isArray(built) && built.length) ? built : [{ src: DEFAULT_PLACEHOLDER_IMG, caption: '' }];
+        return (Array.isArray(built) && built.length) ? built.map(it => ({ src: it.src, caption: it.caption || '' })) : [];
+      }
+
+      function getStyleGallery(s) {
+        const list = parseStyleImagesRaw(s);
+        return list.length ? list : [{ src: DEFAULT_PLACEHOLDER_IMG, caption: '' }];
       }
       function getStyleCoverSrc(s) { return getStyleGallery(s)[0].src; }
       function getStyleById(id) { return state.styles.find(s => s.id === id) || null; }
@@ -1237,7 +1277,10 @@
                   </select>
                   <input type="text" data-track-id="${item.id}" value="${escapeHtml(item.tracking || '')}" placeholder="寄件單號（選填）" class="track-input input" style="width:170px;padding:6px 10px;font-size:13px;background:#fff" />
                 </div>
-                <span style="font-size:11.5px;color:var(--ink-faint)">${escapeHtml(item.createdAt)}</span>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="font-size:11.5px;color:var(--ink-faint)">${escapeHtml(item.createdAt)}</span>
+                  <button type="button" class="mini-btn danger" data-delete-claim="${escapeHtml(item.id)}">刪除</button>
+                </div>
               </div>
             </div>
           `;
@@ -1520,6 +1563,8 @@
             const data = await apiGet({ action: 'lookup', phone });
             if (data && data.ok) {
               rec = data.record;
+              if (data.bank) state.config.bank = data.bank;
+              if (data.holder) state.config.holder = data.holder;
               if (data.account) state.config.account = data.account;
             }
           } catch (e) {
@@ -1544,7 +1589,14 @@
           </div>
           <div style="font-size:13px;color:#554D45;display:flex;flex-direction:column;gap:4px">
             <div>款式：${escapeHtml(getStyleDisplayName(rec))}</div>
-            <div>應付運費：NT$${rec.fee}（帳號：${escapeHtml(state.config.account)}）</div>
+            <div>應付運費：<strong style="color:var(--seal)">NT$${rec.fee}</strong></div>
+            ${canEditLast5 ? `
+              <div>匯款銀行：<strong>${escapeHtml(state.config.bank)}</strong>（戶名：${escapeHtml(state.config.holder)}）</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span>匯款帳號：<strong>${escapeHtml(state.config.account)}</strong></span>
+                <button type="button" id="lookupCopyAccBtn" class="mini-btn sage">一鍵複製帳號</button>
+              </div>
+            ` : ''}
             ${rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
             ${rec.tracking ? `<div>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></div>` : ''}
           </div>
@@ -1555,6 +1607,8 @@
             </div>
           ` : ''}
         `;
+        const copyAccBtn = document.getElementById('lookupCopyAccBtn');
+        if (copyAccBtn) copyAccBtn.addEventListener('click', () => copyText(state.config.account));
         const saveBtn = document.getElementById('lookupSaveLast5Btn');
         if (saveBtn) saveBtn.addEventListener('click', async () => {
           const val = document.getElementById('lookupLast5Input').value.replace(/\D/g, '');
@@ -1678,6 +1732,7 @@
         e.preventDefault();
         const pwd = document.getElementById('adminPwdInput').value.trim();
         const errEl = document.getElementById('adminLoginErr');
+        const loginBtn = document.getElementById('adminLoginSubmitBtn');
         const url = getApiUrl();
         if (!url) {
           adminAuthed = true;
@@ -1696,6 +1751,7 @@
           errEl.classList.remove('hidden');
           return;
         }
+        if (loginBtn) { loginBtn.disabled = true; loginBtn.textContent = '驗證中...'; }
         try {
           const res = await apiPost({ action: 'admin_load', password: pwd });
           if (res && res.ok) {
@@ -1717,6 +1773,8 @@
         } catch (err) {
           errEl.textContent = '連線失敗，請稍後再試';
           errEl.classList.remove('hidden');
+        } finally {
+          if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = '進入後台'; }
         }
       });
       document.getElementById('adminLogoutBtn').addEventListener('click', () => {
@@ -1727,9 +1785,34 @@
         showToast('已登出後台');
       });
 
+      function renderStyleImagesEditor() {
+        const listEl = document.getElementById('stImagesList');
+        const editId = document.getElementById('editStyleId').value;
+        document.getElementById('resetStImagesBtn').classList.toggle('hidden', !BUILT_IN_GALLERY[editId]);
+        if (!editingGallery.length) {
+          listEl.innerHTML = `<div style="padding:12px;border-radius:12px;background:#fff;border:1px dashed var(--line);font-size:12.5px;color:var(--ink-sub);text-align:center">目前尚無圖片，請點擊下方「上傳圖片」或「加入網址」。</div>`;
+          return;
+        }
+        listEl.innerHTML = editingGallery.map((img, idx) => `
+          <div class="st-img-row">
+            <img src="${escapeHtml(img.src)}" alt="預覽 ${idx + 1}" />
+            <div class="st-img-meta">
+              <div style="font-size:11.5px;font-weight:700;color:${idx === 0 ? 'var(--sage)' : 'var(--ink-sub)'}">${idx === 0 ? '★ 封面圖（第 1 張）' : `第 ${idx + 1} 張`}</div>
+              <input type="text" class="input" data-img-cap="${idx}" value="${escapeHtml(img.caption || '')}" placeholder="圖片說明（選填，如：折疊展示）" style="padding:5px 9px;font-size:12.5px;border-radius:8px;background:var(--surface-soft)" />
+            </div>
+            <div class="st-img-actions">
+              <button type="button" class="mini-btn" data-img-up="${idx}" ${idx === 0 ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''} title="往前移">↑</button>
+              <button type="button" class="mini-btn" data-img-down="${idx}" ${idx === editingGallery.length - 1 ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''} title="往後移">↓</button>
+              <button type="button" class="mini-btn danger" data-img-del="${idx}" title="刪除此圖">刪除</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
       function openStyleModal(styleObj) {
         document.getElementById('styleFormErr').classList.add('hidden');
         document.getElementById('stImageFile').value = '';
+        document.getElementById('stImageUrl').value = '';
         if (styleObj) {
           document.getElementById('styleModalTitle').textContent = '編輯手巾款式';
           document.getElementById('editStyleId').value = styleObj.id;
@@ -1740,8 +1823,7 @@
           document.getElementById('stStock').value = styleObj.stock;
           document.getElementById('stDesc').value = styleObj.description || '';
           document.getElementById('stActive').checked = !!styleObj.active;
-          document.getElementById('stImageUrl').value = (styleObj.image && /^https?:\/\//.test(styleObj.image)) ? styleObj.image : '';
-          uploadedImageData = styleObj.image || '';
+          editingGallery = parseStyleImagesRaw(styleObj);
         } else {
           document.getElementById('styleModalTitle').textContent = '新增手巾款式';
           document.getElementById('editStyleId').value = '';
@@ -1752,46 +1834,114 @@
           document.getElementById('stStock').value = 10;
           document.getElementById('stDesc').value = '';
           document.getElementById('stActive').checked = true;
-          document.getElementById('stImageUrl').value = '';
-          uploadedImageData = '';
+          editingGallery = [];
         }
-        updateStPreview();
+        renderStyleImagesEditor();
         document.getElementById('styleModal').classList.remove('hidden');
-      }
-
-      function updateStPreview() {
-        const urlVal = document.getElementById('stImageUrl').value.trim();
-        const editObj = getStyleById(document.getElementById('editStyleId').value);
-        const src = urlVal || uploadedImageData || (editObj && !editObj.image ? getStyleCoverSrc(editObj) : '');
-        const wrap = document.getElementById('stPreviewWrap');
-        if (src) { document.getElementById('stPreviewImg').src = src; wrap.classList.remove('hidden'); }
-        else wrap.classList.add('hidden');
       }
 
       document.getElementById('openAddStyleBtn').addEventListener('click', () => openStyleModal(null));
       document.getElementById('closeStyleModalBtn').addEventListener('click', () => document.getElementById('styleModal').classList.add('hidden'));
       document.getElementById('cancelStyleModalBtn').addEventListener('click', () => document.getElementById('styleModal').classList.add('hidden'));
-      document.getElementById('stImageUrl').addEventListener('input', updateStPreview);
-      document.getElementById('clearStImageBtn').addEventListener('click', () => { uploadedImageData = ''; document.getElementById('stImageFile').value = ''; document.getElementById('stImageUrl').value = ''; updateStPreview(); });
+      document.getElementById('styleModal').addEventListener('click', (e) => { if (e.target.id === 'styleModal') document.getElementById('styleModal').classList.add('hidden'); });
+      document.getElementById('confirmDeleteModal').addEventListener('click', (e) => { if (e.target.id === 'confirmDeleteModal') { pendingDeleteTarget = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); } });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!document.getElementById('confirmDeleteModal').classList.contains('hidden')) { pendingDeleteTarget = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); }
+        else if (!document.getElementById('styleModal').classList.contains('hidden')) { document.getElementById('styleModal').classList.add('hidden'); }
+        else if (!document.getElementById('lookupModal').classList.contains('hidden')) { document.getElementById('lookupModal').classList.add('hidden'); }
+      });
 
-      document.getElementById('stImageFile').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const img = new Image();
-          img.onload = () => {
-            const max = 640; let w = img.width, h = img.height;
-            if (w > max || h > max) { if (w >= h) { h = Math.round(h*max/w); w = max; } else { w = Math.round(w*max/h); h = max; } }
-            const c = document.createElement('canvas'); c.width = w; c.height = h;
-            c.getContext('2d').drawImage(img, 0, 0, w, h);
-            uploadedImageData = c.toDataURL('image/webp', 0.72);
-            document.getElementById('stImageUrl').value = '';
-            updateStPreview();
+      document.getElementById('stImagesList').addEventListener('input', (e) => {
+        const capIdx = e.target.dataset.imgCap;
+        if (capIdx !== undefined && editingGallery[Number(capIdx)]) {
+          editingGallery[Number(capIdx)].caption = e.target.value;
+        }
+      });
+      document.getElementById('stImagesList').addEventListener('click', (e) => {
+        const up = e.target.closest('[data-img-up]');
+        if (up) {
+          const i = Number(up.dataset.imgUp);
+          if (i > 0) { [editingGallery[i - 1], editingGallery[i]] = [editingGallery[i], editingGallery[i - 1]]; renderStyleImagesEditor(); }
+          return;
+        }
+        const down = e.target.closest('[data-img-down]');
+        if (down) {
+          const i = Number(down.dataset.imgDown);
+          if (i < editingGallery.length - 1) { [editingGallery[i + 1], editingGallery[i]] = [editingGallery[i], editingGallery[i + 1]]; renderStyleImagesEditor(); }
+          return;
+        }
+        const del = e.target.closest('[data-img-del]');
+        if (del) {
+          const i = Number(del.dataset.imgDel);
+          editingGallery.splice(i, 1);
+          renderStyleImagesEditor();
+        }
+      });
+
+      document.getElementById('resetStImagesBtn').addEventListener('click', () => {
+        const editId = document.getElementById('editStyleId').value;
+        if (BUILT_IN_GALLERY[editId]) {
+          editingGallery = BUILT_IN_GALLERY[editId].map(it => ({ src: it.src, caption: it.caption || '' }));
+          renderStyleImagesEditor();
+          showToast('已恢復預設內建圖（記得按儲存款式生效）');
+        }
+      });
+
+      document.getElementById('addStImageUrlBtn').addEventListener('click', () => {
+        const inp = document.getElementById('stImageUrl');
+        const url = inp.value.trim();
+        if (!url) return showToast('請先貼上圖片網址');
+        if (!/^(https?:\/\/|\.\/images\/|\/images\/)/i.test(url)) return showToast('請輸入以 https:// 開頭的圖片網址');
+        if (editingGallery.length >= 6) return showToast('每個款式最多 6 張圖片');
+        editingGallery.push({ src: url, caption: '' });
+        inp.value = '';
+        renderStyleImagesEditor();
+        showToast('已加入圖片（記得按儲存款式）');
+      });
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = ev => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              const max = 640; let w = img.width, h = img.height;
+              if (w > max || h > max) { if (w >= h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+              const c = document.createElement('canvas'); c.width = w; c.height = h;
+              c.getContext('2d').drawImage(img, 0, 0, w, h);
+              resolve(c.toDataURL('image/webp', 0.72));
+            };
+            img.src = ev.target.result;
           };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      document.getElementById('stImageFile').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        let added = 0;
+        for (const file of files) {
+          if (editingGallery.length >= 6) {
+            showToast('每個款式最多 6 張圖片，已略過超出部分');
+            break;
+          }
+          try {
+            const dataUrl = await compressImageFile(file);
+            editingGallery.push({ src: dataUrl, caption: '' });
+            added++;
+          } catch (err) {
+            showToast(`讀取圖片「${file.name}」失敗`);
+          }
+        }
+        e.target.value = '';
+        if (added > 0) {
+          renderStyleImagesEditor();
+          showToast(`已新增 ${added} 張圖片（記得按儲存款式）`);
+        }
       });
 
       async function saveAdminStylesToCloud() {
@@ -1809,6 +1959,18 @@
         }
       }
 
+      function serializeEditingGallery(styleId) {
+        const cleaned = editingGallery
+          .filter(it => it && typeof it.src === 'string' && it.src.trim())
+          .map(it => ({ src: it.src.trim(), caption: String(it.caption || '').trim() }));
+        const built = BUILT_IN_GALLERY[styleId];
+        if (built && cleaned.length === built.length && cleaned.every((it, idx) => it.src === built[idx].src && it.caption === (built[idx].caption || ''))) {
+          return '';
+        }
+        if (!built && cleaned.length === 0) return '';
+        return JSON.stringify(cleaned);
+      }
+
       document.getElementById('styleForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const err = document.getElementById('styleFormErr'); err.classList.add('hidden');
@@ -1821,14 +1983,20 @@
         const stock = Math.max(0, parseInt(document.getElementById('stStock').value, 10) || 0);
         const description = document.getElementById('stDesc').value.trim();
         const active = document.getElementById('stActive').checked;
-        const image = document.getElementById('stImageUrl').value.trim() || uploadedImageData || '';
         if (!label || !title) { err.textContent = '請填寫款式標籤與名稱'; err.classList.remove('hidden'); return; }
+        const targetId = editId || ('style_' + Date.now());
+        const image = serializeEditingGallery(targetId);
+        if (image.length > 750000) {
+          err.textContent = '圖片總容量過大，請刪減部分自訂圖片或改貼圖片網址。';
+          err.classList.remove('hidden');
+          return;
+        }
         const prevStyles = JSON.parse(JSON.stringify(state.styles));
         if (editId) {
           const st = getStyleById(editId);
           if (st) Object.assign(st, { label, category, title, subtitle, stock, description, active, image });
         } else {
-          state.styles.push({ id: 'style_' + Date.now(), category, label, title, subtitle, description, image, stock, active });
+          state.styles.push({ id: targetId, category, label, title, subtitle, description, image, stock, active });
         }
         if (saveBtn) saveBtn.disabled = true;
         const ok = await saveAdminStylesToCloud();
@@ -1856,20 +2024,45 @@
         }
         const db = e.target.closest('[data-delete-style]'); if (db) {
           const st = getStyleById(db.dataset.deleteStyle); if (!st) return;
-          pendingDeleteStyleId = st.id;
+          pendingDeleteTarget = { type: 'style', id: st.id };
+          document.getElementById('confirmDeleteTitle').textContent = '確定要刪除此款式嗎？';
           document.getElementById('confirmDeleteDesc').textContent = `確定要永久刪除「${st.label}：${st.title}」嗎？`;
           document.getElementById('confirmDeleteModal').classList.remove('hidden');
         }
       });
-      document.getElementById('cancelDeleteBtn').addEventListener('click', () => { pendingDeleteStyleId = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); });
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => { pendingDeleteTarget = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); });
       document.getElementById('doDeleteStyleBtn').addEventListener('click', async () => {
-        if (pendingDeleteStyleId) {
+        const delBtn = document.getElementById('doDeleteStyleBtn');
+        if (!pendingDeleteTarget) { document.getElementById('confirmDeleteModal').classList.add('hidden'); return; }
+        if (pendingDeleteTarget.type === 'style') {
           const prevStyles = JSON.parse(JSON.stringify(state.styles));
-          state.styles = state.styles.filter(s => s.id !== pendingDeleteStyleId);
+          state.styles = state.styles.filter(s => s.id !== pendingDeleteTarget.id);
+          delBtn.disabled = true;
           const ok = await saveAdminStylesToCloud();
+          delBtn.disabled = false;
           if (!ok) { state.styles = prevStyles; return; }
-          pendingDeleteStyleId = null;
+          pendingDeleteTarget = null;
           saveState(); renderAdmin(); renderPublic(); showToast('已刪除款式');
+        } else if (pendingDeleteTarget.type === 'claim') {
+          const targetId = pendingDeleteTarget.id;
+          if (getApiUrl() && currentAdminPwd) {
+            delBtn.disabled = true;
+            try {
+              const res = await apiPost({ action: 'admin_delete_claim', password: currentAdminPwd, id: targetId });
+              if (!res || !res.ok) {
+                showToast((res && res.error) || '雲端刪除紀錄失敗');
+                return;
+              }
+            } catch (err) {
+              showToast('網路連線異常，刪除紀錄失敗');
+              return;
+            } finally {
+              delBtn.disabled = false;
+            }
+          }
+          state.claims = state.claims.filter(c => c.id !== targetId);
+          pendingDeleteTarget = null;
+          saveState(); renderAdmin(); renderPublic(); showToast('已永久刪除該筆登記紀錄');
         }
         document.getElementById('confirmDeleteModal').classList.add('hidden');
       });
@@ -1912,6 +2105,17 @@
       document.getElementById('adminSearchInput').addEventListener('input', (e) => {
         adminSearchQuery = e.target.value || '';
         renderAdmin();
+      });
+
+      document.getElementById('adminListContainer').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-delete-claim]');
+        if (!del) return;
+        const r = state.claims.find(c => c.id === del.dataset.deleteClaim);
+        if (!r) return;
+        pendingDeleteTarget = { type: 'claim', id: r.id };
+        document.getElementById('confirmDeleteTitle').textContent = '確定要刪除此登記紀錄嗎？';
+        document.getElementById('confirmDeleteDesc').textContent = `將永久刪除「${r.code}・${r.name}（${r.phone}）」，刪除後無法復原並會釋出名額。`;
+        document.getElementById('confirmDeleteModal').classList.remove('hidden');
       });
 
       document.getElementById('adminListContainer').addEventListener('change', async (e) => {
@@ -1968,9 +2172,12 @@
         showToast(`已匯出 ${list.length} 筆 CSV 寄件名單`);
       });
 
-      renderPublic();
       updateSyncBadges();
-      syncPublicFromCloud();
+      const hasCachedState = !!localStorage.getItem(STORAGE_KEY);
+      if (!getApiUrl() || hasCachedState) renderPublic();
+      syncPublicFromCloud().finally(() => {
+        if (!hasCachedState) renderPublic();
+      });
     })();
   </script>
 </body>
