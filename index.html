@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>一念回歸・修行手巾純公益結緣</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234F6D56'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='serif' font-size='34' font-weight='700' fill='%23ffffff'%3E%E5%9C%A8%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #F5F2EC;
@@ -53,18 +54,18 @@
       max-width: 1040px; margin: 0 auto; padding: 0 18px; height: 64px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 11px; text-align: left; }
+    .brand { display: flex; align-items: center; gap: 11px; text-align: left; min-width: 0; }
     .brand-mark {
-      width: 38px; height: 38px; border-radius: 13px;
+      width: 38px; height: 38px; border-radius: 13px; flex-shrink: 0;
       background: linear-gradient(135deg, #56765D, #3F5A46);
       color: #fff; display: flex; align-items: center; justify-content: center;
       font-size: 17px; font-weight: 600; box-shadow: 0 3px 10px rgba(79, 109, 86, 0.28);
     }
-    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.25; }
-    .brand-sub { font-size: 11px; color: var(--ink-sub); letter-spacing: 0.06em; }
-    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.25; white-space: nowrap; }
+    .brand-sub { font-size: 11px; color: var(--ink-sub); letter-spacing: 0.06em; white-space: nowrap; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .pill-btn-outline {
-      display: inline-flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
       padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 500;
       background: #fff; color: var(--sage); border: 1px solid rgba(79, 109, 86, 0.25);
       box-shadow: var(--shadow-sm); transition: all .18s ease;
@@ -74,9 +75,10 @@
       display: inline-flex; padding: 4px; border-radius: 999px;
       background: rgba(37, 33, 29, 0.06); gap: 2px;
     }
+    @media (max-width: 767px) { .seg-nav { display: none; } }
     .seg-btn {
       padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      color: var(--ink-sub); transition: all .18s ease;
+      color: var(--ink-sub); transition: all .18s ease; white-space: nowrap;
     }
     .seg-btn.active { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 
@@ -140,7 +142,8 @@
       background: var(--sage); color: #fff; box-shadow: 0 4px 14px rgba(79, 109, 86, 0.28);
       transition: all .18s ease;
     }
-    .btn-primary:hover { background: var(--sage-dark); }
+    .btn-primary:hover:not(:disabled) { background: var(--sage-dark); }
+    .btn-primary:disabled, .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-secondary {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 600;
@@ -156,7 +159,11 @@
     }
     .sec-title { font-size: 21px; font-weight: 700; letter-spacing: 0.02em; }
     .sec-sub { font-size: 13px; color: var(--ink-sub); margin-top: 2px; }
-    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .chip-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
     .chip {
       flex-shrink: 0; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
       background: #fff; color: var(--ink-sub); border: 1px solid var(--line); transition: all .16s ease;
@@ -249,13 +256,14 @@
     }
     .req { color: var(--seal); }
     .form-stack { display: flex; flex-direction: column; gap: 24px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 640px) { .grid-2 { grid-template-columns: repeat(2, 1fr); gap: 14px; } }
-    .grid-2-always { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    @media (min-width: 640px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+    .grid-2-always { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 > *, .grid-2-always > * { min-width: 0; }
 
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
     .style-opt-card {
-      display: flex; align-items: center; gap: 12px; padding: 11px 12px;
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; width: 100%; min-width: 0;
       border-radius: 16px; border: 2px solid var(--line); background: #fff;
       cursor: pointer; transition: all .16s ease;
     }
@@ -573,7 +581,10 @@
           </div>
 
           <div id="field711" class="field" style="margin-top:12px">
-            <label for="inputStore">7-11 門市名稱或 6 碼店號 <span class="req">*</span></label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <label for="inputStore">7-11 門市名稱或 6 碼店號 <span class="req">*</span></label>
+              <a href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--sage);font-weight:600;text-decoration:underline">查詢 7-11 門市店號 ↗</a>
+            </div>
             <input id="inputStore" class="input" type="text" placeholder="例如：林邊門市（或 6 碼店號）" />
           </div>
           <div id="fieldPost" class="field hidden" style="margin-top:12px">
@@ -594,7 +605,7 @@
 
         <div id="formError" class="error-box hidden"></div>
 
-        <button type="submit" class="submit-btn">送出結緣登記</button>
+        <button type="submit" id="claimSubmitBtn" class="submit-btn">送出結緣登記</button>
       </form>
 
       <!-- 送出成功卡 -->
@@ -622,21 +633,21 @@
         <div class="bank-box" style="background:#fff">
           <div style="font-weight:700">匯款完成後，可於此立即回報帳號後五碼</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <input id="resLast5Input" class="input" style="flex:1;min-width:180px" type="text" maxlength="5" placeholder="請輸入轉帳帳號後 5 碼" />
+            <input id="resLast5Input" class="input" style="flex:1;min-width:160px" type="text" inputmode="numeric" maxlength="5" placeholder="請輸入轉帳帳號後 5 碼" />
             <button type="button" id="resLast5Btn" class="btn-primary" style="border-radius:14px">回報後五碼</button>
           </div>
           <p id="resLast5Status" style="font-size:13px;color:var(--sage);font-weight:600" class="hidden"></p>
         </div>
 
         <div style="text-align:center">
-          <button type="button" id="backToFormBtn" style="font-size:13.5px;color:var(--ink-sub);text-decoration:underline">返回結緣首頁（可模擬下一位家人登記）</button>
+          <button type="button" id="backToFormBtn" style="font-size:13.5px;color:var(--ink-sub);text-decoration:underline">返回結緣首頁</button>
         </div>
       </div>
     </section>
 
     <footer class="footer">
       <p>純公益免費結緣・非賣品・願一切都在一體的平安裡</p>
-      <p>本頁為單機靜態版，後台設定與名單暫存於目前瀏覽器；若需跨裝置即時同步，可再串接 Google 試算表或雲端資料庫。</p>
+      <p id="footerModeHint">名額與進度與雲端資料庫即時同步，完成匯款後歡迎隨時查詢進度或補填後五碼。</p>
     </footer>
   </main>
 
@@ -678,18 +689,18 @@
       <div class="card form-card">
         <div class="form-head">
           <div>
-            <h3 style="font-size:17px;font-weight:700">Google 試算表（Apps Script）雲端串接</h3>
-            <p class="sec-sub">貼上部署好的 Apps Script 網頁應用程式網址（.../exec）即可多人即時同步</p>
+            <h3 style="font-size:17px;font-weight:700">雲端資料庫串接（Cloudflare D1 / Apps Script）</h3>
+            <p class="sec-sub">預設使用同網域 /api 連線 Cloudflare D1；亦可貼上 Apps Script 網址（.../exec）或留空切換單機模式</p>
           </div>
           <span id="adminSyncBadge" class="status-pill st-pending">單機暫存模式</span>
         </div>
         <div class="field">
-          <label for="cfgApiUrl">Apps Script Web App 網址</label>
+          <label for="cfgApiUrl">API 端點網址</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <input id="cfgApiUrl" class="input" style="flex:1;min-width:220px" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            <input id="cfgApiUrl" class="input" style="flex:1;min-width:200px" type="text" placeholder="/api 或 https://script.google.com/macros/s/.../exec" />
             <button type="button" id="saveApiUrlBtn" class="btn-primary" style="border-radius:14px;padding:10px 18px;font-size:13.5px">儲存並連線</button>
           </div>
-          <span class="hint">若要修改管理密碼，請直接於 Google 試算表「config」分頁修改 adminPassword 欄位即可生效。</span>
+          <span class="hint">連線 Cloudflare D1 時密碼由 Worker 環境變數或資料庫管理；清空並儲存可切換回單機暫存模式。</span>
         </div>
       </div>
 
@@ -736,6 +747,9 @@
             <button type="button" data-filter="cancelled" class="filter-btn chip">已釋放名額</button>
           </div>
         </div>
+        <div style="margin-bottom:14px">
+          <input id="adminSearchInput" class="input" type="search" placeholder="搜尋結緣編號、姓名、手機、後五碼或聯絡方式..." style="padding:9px 14px;font-size:14px" />
+        </div>
         <div id="adminListContainer" style="display:flex;flex-direction:column;gap:12px"></div>
       </div>
     </section>
@@ -776,6 +790,14 @@
           <div class="field"><label for="stLabel">款式標籤 <span class="req">*</span></label><input id="stLabel" class="input" type="text" placeholder="款式 G" /></div>
           <div class="field"><label for="stStock">總結緣條數 <span class="req">*</span></label><input id="stStock" class="input" type="number" min="0" value="10" /></div>
         </div>
+        <div class="field">
+          <label for="stCategory">前台分類</label>
+          <select id="stCategory" class="input">
+            <option value="mindful">靜心提醒</option>
+            <option value="prayer">暖心禱文</option>
+            <option value="joy">童趣祝福</option>
+          </select>
+        </div>
         <div class="field"><label for="stTitle">款式名稱 <span class="req">*</span></label><input id="stTitle" class="input" type="text" placeholder="《靜心呼吸・平安手巾》" /></div>
         <div class="field"><label for="stSubtitle">副標題／出處（選填）</label><input id="stSubtitle" class="input" type="text" /></div>
         <div class="field"><label for="stDesc">寓意與簡介（選填）</label><textarea id="stDesc" class="input" rows="3"></textarea></div>
@@ -794,7 +816,7 @@
         <p id="styleFormErr" class="hidden" style="font-size:13px;color:var(--seal);font-weight:600"></p>
         <div style="display:flex;justify-content:flex-end;gap:8px">
           <button type="button" id="cancelStyleModalBtn" class="btn-secondary" style="padding:8px 16px;font-size:13.5px">取消</button>
-          <button type="submit" class="btn-primary" style="padding:8px 18px;font-size:13.5px">儲存款式</button>
+          <button type="submit" id="saveStyleSubmitBtn" class="btn-primary" style="padding:8px 18px;font-size:13.5px">儲存款式</button>
         </div>
       </form>
     </div>
@@ -839,8 +861,8 @@
       <div class="field">
         <label for="lookupPhoneInput">請輸入登記時的手機號碼</label>
         <div style="display:flex;gap:8px">
-          <input id="lookupPhoneInput" class="input" style="flex:1" type="tel" placeholder="例如：0912345678" />
-          <button type="button" id="doLookupBtn" class="btn-primary" style="border-radius:14px;padding:10px 18px">查詢</button>
+          <input id="lookupPhoneInput" class="input" style="flex:1;min-width:0" type="tel" inputmode="numeric" placeholder="例如：0912345678" />
+          <button type="button" id="doLookupBtn" class="btn-primary" style="border-radius:14px;padding:10px 18px;flex-shrink:0">查詢</button>
         </div>
       </div>
       <div id="lookupResult" class="bank-box hidden"></div>
@@ -853,19 +875,23 @@
     (function () {
       const STORAGE_KEY = 'all_life_handkerchief_giveaway_v3';
       const API_URL_KEY = 'charity_apps_script_url_v1';
+      const LOCAL_MODE_SENTINEL = '__LOCAL__';
       const DEFAULT_API_URL = location.hostname.endsWith('workers.dev') ? '/api' : 'https://script.google.com/macros/s/AKfycbzNf_exHmwQeS3LGxyr1Fu9DTcMGLswlprx3uh8cY5siOaOjzeaKb_DAxGMSukXu4rdig/exec';
-      const ADMIN_FALLBACK_PWD = 'ZenLove#2026';
       let currentAdminPwd = '';
       let remoteUsedByStyle = null;
+      let adminSearchQuery = '';
 
       function getApiUrl() {
-        return (localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL || '').trim();
+        const stored = localStorage.getItem(API_URL_KEY);
+        if (stored === LOCAL_MODE_SENTINEL) return '';
+        return (stored || DEFAULT_API_URL || '').trim();
       }
       async function apiGet(params) {
         const base = getApiUrl();
         if (!base) return null;
         const qs = new URLSearchParams(params).toString();
         const res = await fetch(`${base}?${qs}`, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       }
       async function apiPost(payload) {
@@ -877,7 +903,14 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
+      }
+      function maskName(name) {
+        const s = String(name || '').trim();
+        if (s.length <= 1) return s;
+        if (s.length === 2) return s[0] + '○';
+        return s[0] + '○'.repeat(s.length - 2) + s[s.length - 1];
       }
       const BUILT_IN_GALLERY = {"styleA": [{"src": "./images/styleA-1.webp", "caption": "正俯拍全展開"}, {"src": "./images/styleA-2.webp", "caption": "木桌茶席情境"}, {"src": "./images/styleA-3.webp", "caption": "折疊特寫"}], "styleB": [{"src": "./images/styleB-1.webp", "caption": "全展開俯拍"}, {"src": "./images/styleB-2.webp", "caption": "木桌日常情境"}], "styleC": [{"src": "./images/styleC-1.webp", "caption": "全展開俯拍"}, {"src": "./images/styleC-2.webp", "caption": "折疊展示"}, {"src": "./images/styleC-3.webp", "caption": "捲筒麻繩示意"}, {"src": "./images/styleC-4.webp", "caption": "牛皮紙禮盒示意"}], "styleD": [{"src": "./images/styleD-1.webp", "caption": "全展開斜拍"}, {"src": "./images/styleD-2.webp", "caption": "折疊展示"}, {"src": "./images/styleD-3.webp", "caption": "掛牆展示"}, {"src": "./images/styleD-4.webp", "caption": "花卉與布料特寫"}], "styleE": [{"src": "./images/styleE-1.webp", "caption": "全展開斜拍"}, {"src": "./images/styleE-2.webp", "caption": "細節特寫"}], "styleF": [{"src": "./images/styleF-1.webp", "caption": "全展開俯拍"}]};
 
@@ -1165,10 +1198,10 @@
 
         document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.filter === currentFilter));
 
-        const list = state.claims.filter(c => currentFilter === 'all' || c.status === currentFilter);
+        const list = getFilteredClaims();
         const box = document.getElementById('adminListContainer');
         if (!list.length) {
-          box.innerHTML = `<div class="closed-box" style="padding:24px"><p style="font-size:13.5px;color:var(--ink-sub)">目前這個分類尚無登記名單。</p></div>`;
+          box.innerHTML = `<div class="closed-box" style="padding:24px"><p style="font-size:13.5px;color:var(--ink-sub)">${adminSearchQuery ? '查無符合搜尋條件的名單。' : '目前這個分類尚無登記名單。'}</p></div>`;
           return;
         }
         box.innerHTML = list.map(item => {
@@ -1204,6 +1237,16 @@
         }).join('');
       }
 
+      function getFilteredClaims() {
+        const q = adminSearchQuery.trim().toLowerCase();
+        return state.claims.filter(c => {
+          if (currentFilter !== 'all' && c.status !== currentFilter) return false;
+          if (!q) return true;
+          const hay = [c.code, c.name, c.phone, c.last5, c.contact, c.destination, getStyleDisplayName(c)].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
       function switchTab(tab) {
         const isPub = tab === 'public';
         document.getElementById('publicView').classList.toggle('hidden', !isPub);
@@ -1235,8 +1278,6 @@
         if (!btn) return;
         currentCategory = btn.dataset.cat;
         renderPublic();
-      updateSyncBadges();
-      syncPublicFromCloud();
       });
 
       function updateLightboxView() {
@@ -1260,8 +1301,7 @@
           const gal = getStyleGallery(getStyleById(sid));
           cardActiveImgIdx[sid] = ((cardActiveImgIdx[sid] || 0) + dir + gal.length) % gal.length;
           renderPublic();
-      updateSyncBadges();
-      syncPublicFromCloud(); return;
+          return;
         }
         const zoom = e.target.closest('[data-zoom]');
         if (zoom) {
@@ -1282,8 +1322,6 @@
             radio.checked = true;
             document.getElementById('successCard').classList.add('hidden');
             renderPublic();
-      updateSyncBadges();
-      syncPublicFromCloud();
             const r2 = document.querySelector(`input[name="style"][value="${CSS.escape(sid)}"]`);
             if (r2) r2.checked = true;
             document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
@@ -1315,9 +1353,11 @@
         b.textContent = msg; b.classList.remove('hidden');
       }
 
-      document.getElementById('claimForm').addEventListener('submit', (e) => {
+      document.getElementById('claimForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         document.getElementById('formError').classList.add('hidden');
+        const submitBtn = document.getElementById('claimSubmitBtn');
+        if (submitBtn && submitBtn.disabled) return;
         const styleInput = document.querySelector('input[name="style"]:checked');
         const chosenStyle = getStyleById(styleInput ? styleInput.value : '');
         const name = document.getElementById('inputName').value.trim();
@@ -1336,6 +1376,44 @@
         if (!destination) return showFormError(shipping === '711' ? '請填寫 7-11 門市名稱或店號。' : '請填寫郵遞區號與完整收件地址。');
         if (!agree) return showFormError('請先勾選確認純公益結緣與運費自付說明。');
 
+        const apiUrl = getApiUrl();
+        if (apiUrl) {
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '送出中，請稍候...'; }
+          showToast('正在送出結緣登記...');
+          try {
+            const res = await apiPost({ action: 'claim', style: chosenStyle.id, name, phone, contact, shipping, destination, note });
+            if (!res || !res.ok) {
+              showFormError((res && res.error) || '登記失敗，請稍後再試');
+              return;
+            }
+            const r = res.record;
+            lastCreatedId = r.id;
+            if (remoteUsedByStyle) remoteUsedByStyle[chosenStyle.id] = (remoteUsedByStyle[chosenStyle.id] || 0) + 1;
+            document.getElementById('resCode').textContent = r.code;
+            document.getElementById('resFee').textContent = r.fee;
+            document.getElementById('resStyle').textContent = r.styleName;
+            document.getElementById('resBank').textContent = state.config.bank;
+            document.getElementById('resHolder').textContent = state.config.holder;
+            document.getElementById('resAccount').textContent = state.config.account;
+            document.getElementById('resLast5Input').value = '';
+            document.getElementById('resLast5Status').classList.add('hidden');
+            document.getElementById('claimForm').classList.add('hidden');
+            document.getElementById('successCard').classList.remove('hidden');
+            document.getElementById('claimForm').reset();
+            document.getElementById('field711').classList.remove('hidden');
+            document.getElementById('fieldPost').classList.add('hidden');
+            renderPublic();
+            syncPublicFromCloud();
+            document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
+            showToast('登記成功！已為您保留名額');
+          } catch (err) {
+            showFormError('網路連線異常，請稍後再試。');
+          } finally {
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '送出結緣登記'; }
+          }
+          return;
+        }
+
         const dup = state.claims.find(c => c.phone === phone && c.status !== 'cancelled');
         if (dup) return showFormError(`手機號碼 ${phone} 已登記過編號 ${dup.code}！每人限領 1 條。`);
 
@@ -1350,35 +1428,6 @@
           note, last5: '', tracking: '', status: 'pending',
           createdAt: `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
         };
-        if (getApiUrl()) {
-          showToast('正在送出結緣登記...');
-          apiPost({ action: 'claim', style: chosenStyle.id, name, phone, contact, shipping, destination, note })
-            .then(res => {
-              if (!res || !res.ok) { showFormError((res && res.error) || '登記失敗，請稍後再試'); return; }
-              const r = res.record;
-              lastCreatedId = r.id;
-              if (remoteUsedByStyle) remoteUsedByStyle[chosenStyle.id] = (remoteUsedByStyle[chosenStyle.id] || 0) + 1;
-              document.getElementById('resCode').textContent = r.code;
-              document.getElementById('resFee').textContent = r.fee;
-              document.getElementById('resStyle').textContent = r.styleName;
-              document.getElementById('resBank').textContent = state.config.bank;
-              document.getElementById('resHolder').textContent = state.config.holder;
-              document.getElementById('resAccount').textContent = state.config.account;
-              document.getElementById('resLast5Input').value = '';
-              document.getElementById('resLast5Status').classList.add('hidden');
-              document.getElementById('claimForm').classList.add('hidden');
-              document.getElementById('successCard').classList.remove('hidden');
-              document.getElementById('claimForm').reset();
-              document.getElementById('field711').classList.remove('hidden');
-              document.getElementById('fieldPost').classList.add('hidden');
-              renderPublic();
-      updateSyncBadges();
-      syncPublicFromCloud();
-              document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
-              showToast('登記成功！已為您保留名額');
-            }).catch(() => showFormError('網路連線異常，請稍後再試。'));
-          return;
-        }
         state.claims.unshift(record); saveState(); lastCreatedId = record.id;
 
         document.getElementById('resCode').textContent = record.code;
@@ -1395,25 +1444,32 @@
         document.getElementById('field711').classList.remove('hidden');
         document.getElementById('fieldPost').classList.add('hidden');
         renderPublic();
-      updateSyncBadges();
-      syncPublicFromCloud();
         document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
         showToast('登記成功！已為您保留名額');
       });
 
       document.getElementById('copyAccountBtn').addEventListener('click', () => copyText(state.config.account));
-      document.getElementById('resLast5Btn').addEventListener('click', () => {
+      document.getElementById('resLast5Btn').addEventListener('click', async () => {
+        const btn = document.getElementById('resLast5Btn');
         const val = document.getElementById('resLast5Input').value.replace(/\D/g, '');
         if (val.length !== 5) return showToast('請輸入正確的 5 碼數字');
         if (getApiUrl()) {
-          apiPost({ action: 'report_last5', id: lastCreatedId, last5: val }).then(res => {
+          btn.disabled = true;
+          try {
+            const res = await apiPost({ action: 'report_last5', id: lastCreatedId, last5: val });
             if (res && res.ok) {
               const st = document.getElementById('resLast5Status');
               st.textContent = `已收到您的匯款後五碼（${val}），對帳完成後將盡快寄出！`;
               st.classList.remove('hidden');
               showToast('已同步匯款後五碼');
+            } else {
+              showToast((res && res.error) || '回報失敗，請稍後再試');
             }
-          });
+          } catch (err) {
+            showToast('網路連線異常，後五碼回報失敗，請稍後再試');
+          } finally {
+            btn.disabled = false;
+          }
           return;
         }
         const rec = state.claims.find(c => c.id === lastCreatedId);
@@ -1432,59 +1488,95 @@
         document.getElementById('lookupPhoneInput').value = '';
         document.getElementById('lookupResult').classList.add('hidden');
         document.getElementById('lookupModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('lookupPhoneInput').focus(), 50);
       }
       document.getElementById('openLookupBtn').addEventListener('click', openLookupModal);
       document.getElementById('headerLookupBtn').addEventListener('click', openLookupModal);
       document.getElementById('closeLookupBtn').addEventListener('click', () => document.getElementById('lookupModal').classList.add('hidden'));
       document.getElementById('lookupModal').addEventListener('click', (e) => { if (e.target.id === 'lookupModal') document.getElementById('lookupModal').classList.add('hidden'); });
       document.getElementById('doLookupBtn').addEventListener('click', renderLookup);
+      document.getElementById('lookupPhoneInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renderLookup(); } });
 
       async function renderLookup() {
         const phone = document.getElementById('lookupPhoneInput').value.replace(/\D/g, '');
         const box = document.getElementById('lookupResult');
-        let rec = state.claims.find(c => c.phone === phone);
-        if (getApiUrl() && phone) {
+        const btn = document.getElementById('doLookupBtn');
+        if (!/^09\d{8}$/.test(phone)) {
+          box.classList.remove('hidden');
+          box.innerHTML = `<div style="color:var(--seal)">請輸入正確的台灣 10 碼手機號碼（例如 0912345678）。</div>`;
+          return;
+        }
+        let rec = null;
+        if (getApiUrl()) {
+          btn.disabled = true;
           try {
             const data = await apiGet({ action: 'lookup', phone });
             if (data && data.ok) {
               rec = data.record;
               if (data.account) state.config.account = data.account;
             }
-          } catch (e) {}
+          } catch (e) {
+            box.classList.remove('hidden');
+            box.innerHTML = `<div style="color:var(--seal)">雲端查詢失敗，請確認網路連線後再試。</div>`;
+            btn.disabled = false;
+            return;
+          } finally {
+            btn.disabled = false;
+          }
+        } else {
+          rec = state.claims.find(c => c.phone === phone);
         }
         box.classList.remove('hidden');
-        if (!rec) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone || '空白')}」的登記紀錄。</div>`; return; }
+        if (!rec) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone)}」的登記紀錄。</div>`; return; }
         const st = STATUS_LABEL[rec.status] || STATUS_LABEL.pending;
+        const canEditLast5 = rec.status === 'pending' || rec.status === 'reported';
         box.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong>${escapeHtml(rec.code)}・${escapeHtml(rec.name)}</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong>${escapeHtml(rec.code)}・${escapeHtml(maskName(rec.name))}</strong>
             <span class="status-pill ${st.cls}">${st.text}</span>
           </div>
           <div style="font-size:13px;color:#554D45;display:flex;flex-direction:column;gap:4px">
             <div>款式：${escapeHtml(getStyleDisplayName(rec))}</div>
             <div>應付運費：NT$${rec.fee}（帳號：${escapeHtml(state.config.account)}）</div>
+            ${rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
             ${rec.tracking ? `<div>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></div>` : ''}
           </div>
-          ${rec.status !== 'cancelled' && rec.status !== 'shipped' ? `
+          ${canEditLast5 ? `
             <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--line)">
-              <input id="lookupLast5Input" class="input" style="flex:1;padding:8px 12px;background:#fff" type="text" maxlength="5" value="${escapeHtml(rec.last5 || '')}" placeholder="補填後 5 碼" />
-              <button type="button" id="lookupSaveLast5Btn" class="btn-primary" style="border-radius:12px;padding:8px 14px;font-size:13px">儲存</button>
+              <input id="lookupLast5Input" class="input" style="flex:1;min-width:0;padding:8px 12px;background:#fff" type="text" inputmode="numeric" maxlength="5" value="${escapeHtml(rec.last5 || '')}" placeholder="補填後 5 碼" />
+              <button type="button" id="lookupSaveLast5Btn" class="btn-primary" style="border-radius:12px;padding:8px 14px;font-size:13px;flex-shrink:0">儲存</button>
             </div>
           ` : ''}
         `;
         const saveBtn = document.getElementById('lookupSaveLast5Btn');
-        if (saveBtn) saveBtn.addEventListener('click', () => {
+        if (saveBtn) saveBtn.addEventListener('click', async () => {
           const val = document.getElementById('lookupLast5Input').value.replace(/\D/g, '');
           if (val.length !== 5) return showToast('請輸入正確的 5 碼數字');
+          if (getApiUrl()) {
+            saveBtn.disabled = true;
+            try {
+              const res = await apiPost({ action: 'report_last5', id: rec.id, phone: rec.phone, last5: val });
+              if (!res || !res.ok) {
+                showToast((res && res.error) || '更新失敗，請稍後再試');
+                return;
+              }
+              showToast('已更新匯款後五碼');
+              renderLookup();
+            } catch (err) {
+              showToast('網路連線異常，更新失敗，請稍後再試');
+            } finally {
+              saveBtn.disabled = false;
+            }
+            return;
+          }
           rec.last5 = val; if (rec.status === 'pending') rec.status = 'reported';
-          if (getApiUrl()) { apiPost({ action: 'report_last5', id: rec.id, phone: rec.phone, last5: val }); }
           saveState(); renderLookup(); showToast('已更新匯款後五碼');
         });
       }
 
       async function syncPublicFromCloud() {
         const url = getApiUrl();
-        document.getElementById('syncStatusBadge').classList.toggle('hidden', !url);
+        updateSyncBadges();
         if (!url) return;
         try {
           const data = await apiGet({ action: 'public' });
@@ -1494,8 +1586,6 @@
             remoteUsedByStyle = data.usedByStyle || {};
             saveState();
             renderPublic();
-      updateSyncBadges();
-      syncPublicFromCloud();
           }
         } catch (err) {
           console.warn('Cloud sync failed:', err);
@@ -1505,13 +1595,13 @@
       document.getElementById('saveApiUrlBtn').addEventListener('click', async () => {
         const val = document.getElementById('cfgApiUrl').value.trim();
         if (val && !val.startsWith('https://script.google.com/') && val !== '/api') {
-          return showToast('請輸入正確的 Google Apps Script 網址（https://script.google.com/...）');
+          return showToast('請輸入 /api 或正確的 Google Apps Script 網址（https://script.google.com/...）');
         }
         if (val) localStorage.setItem(API_URL_KEY, val);
-        else localStorage.removeItem(API_URL_KEY);
+        else localStorage.setItem(API_URL_KEY, LOCAL_MODE_SENTINEL);
         updateSyncBadges();
         if (val) {
-          showToast('已儲存網址，正在同步試算表...');
+          showToast('已儲存網址，正在同步雲端資料...');
           await syncPublicFromCloud();
           if (adminAuthed && currentAdminPwd) {
             try {
@@ -1521,76 +1611,90 @@
                 if (Array.isArray(res.styles) && res.styles.length) state.styles = res.styles;
                 state.claims = Array.isArray(res.claims) ? res.claims : [];
                 renderAdmin(); renderPublic();
-                showToast('已成功連線並同步 Google 試算表！');
+                showToast('已成功連線並同步雲端資料！');
               }
-            } catch (e) {}
+            } catch (e) {
+              showToast('雲端同步失敗，請檢查網址與連線');
+            }
           }
         } else {
           remoteUsedByStyle = null;
-          renderPublic();
-      updateSyncBadges();
-      syncPublicFromCloud(); renderAdmin();
+          renderPublic(); renderAdmin();
           showToast('已切換回單機暫存模式');
         }
       });
 
       function updateSyncBadges() {
-        const connected = !!getApiUrl();
+        const url = getApiUrl();
+        const connected = !!url;
         document.getElementById('syncStatusBadge').classList.toggle('hidden', !connected);
         const ab = document.getElementById('adminSyncBadge');
         if (ab) {
-          ab.textContent = connected ? '☁️ 已連線 Cloudflare D1' : '單機暫存模式';
+          ab.textContent = !connected ? '單機暫存模式' : (url === '/api' ? '☁️ 已連線 Cloudflare D1' : '☁️ 已連線雲端試算表');
           ab.className = 'status-pill ' + (connected ? 'st-paid' : 'st-pending');
         }
+        const footerHint = document.getElementById('footerModeHint');
+        if (footerHint) {
+          footerHint.textContent = connected
+            ? '名額與進度與雲端資料庫即時同步，完成匯款後歡迎隨時查詢進度或補填後五碼。'
+            : '目前為單機暫存模式，設定與名單僅暫存於目前瀏覽器。';
+        }
         const inp = document.getElementById('cfgApiUrl');
-        if (inp) inp.value = getApiUrl();
+        if (inp) inp.value = url;
       }
 
       document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const pwd = document.getElementById('adminPwdInput').value.trim();
+        const errEl = document.getElementById('adminLoginErr');
         const url = getApiUrl();
-        if (url) {
-          try {
-            const res = await apiPost({ action: 'admin_load', password: pwd });
-            if (res && res.ok) {
-              currentAdminPwd = pwd;
-              adminAuthed = true;
-              state.config = Object.assign({}, state.config, res.config || {});
-              if (Array.isArray(res.styles) && res.styles.length) state.styles = res.styles;
-              state.claims = Array.isArray(res.claims) ? res.claims : [];
-              document.getElementById('adminLoginErr').classList.add('hidden');
-              document.getElementById('adminPwdInput').value = '';
-              document.getElementById('adminLoginBox').classList.add('hidden');
-              document.getElementById('adminDashboard').classList.remove('hidden');
-              updateSyncBadges();
-              renderAdmin();
-              return;
-            } else {
-              const errEl = document.getElementById('adminLoginErr');
-              errEl.textContent = (res && res.error) ? res.error : '密碼不正確，請重新輸入';
-              errEl.classList.remove('hidden');
-              return;
-            }
-          } catch (err) {
-            const errEl = document.getElementById('adminLoginErr');
-            errEl.textContent = '連線失敗，請稍後再試';
-            errEl.classList.remove('hidden');
-            return;
-          }
-        }
-        if (pwd === ADMIN_FALLBACK_PWD) {
-          currentAdminPwd = pwd;
+        if (!url) {
           adminAuthed = true;
-          document.getElementById('adminLoginErr').classList.add('hidden');
+          currentAdminPwd = '';
+          errEl.classList.add('hidden');
           document.getElementById('adminPwdInput').value = '';
           document.getElementById('adminLoginBox').classList.add('hidden');
           document.getElementById('adminDashboard').classList.remove('hidden');
           updateSyncBadges();
           renderAdmin();
-        } else { document.getElementById('adminLoginErr').classList.remove('hidden'); }
+          showToast('已進入單機暫存模式後台');
+          return;
+        }
+        if (!pwd) {
+          errEl.textContent = '請輸入管理密碼';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          const res = await apiPost({ action: 'admin_load', password: pwd });
+          if (res && res.ok) {
+            currentAdminPwd = pwd;
+            adminAuthed = true;
+            state.config = Object.assign({}, state.config, res.config || {});
+            if (Array.isArray(res.styles) && res.styles.length) state.styles = res.styles;
+            state.claims = Array.isArray(res.claims) ? res.claims : [];
+            errEl.classList.add('hidden');
+            document.getElementById('adminPwdInput').value = '';
+            document.getElementById('adminLoginBox').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            updateSyncBadges();
+            renderAdmin();
+          } else {
+            errEl.textContent = (res && res.error) ? res.error : '密碼不正確，請重新輸入';
+            errEl.classList.remove('hidden');
+          }
+        } catch (err) {
+          errEl.textContent = '連線失敗，請稍後再試';
+          errEl.classList.remove('hidden');
+        }
       });
-      document.getElementById('adminLogoutBtn').addEventListener('click', () => { adminAuthed = false; switchTab('public'); showToast('已登出後台'); });
+      document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+        adminAuthed = false;
+        currentAdminPwd = '';
+        switchTab('public');
+        syncPublicFromCloud();
+        showToast('已登出後台');
+      });
 
       function openStyleModal(styleObj) {
         document.getElementById('styleFormErr').classList.add('hidden');
@@ -1599,6 +1703,7 @@
           document.getElementById('styleModalTitle').textContent = '編輯手巾款式';
           document.getElementById('editStyleId').value = styleObj.id;
           document.getElementById('stLabel').value = styleObj.label;
+          document.getElementById('stCategory').value = styleObj.category || 'mindful';
           document.getElementById('stTitle').value = styleObj.title;
           document.getElementById('stSubtitle').value = styleObj.subtitle || '';
           document.getElementById('stStock').value = styleObj.stock;
@@ -1610,6 +1715,7 @@
           document.getElementById('styleModalTitle').textContent = '新增手巾款式';
           document.getElementById('editStyleId').value = '';
           document.getElementById('stLabel').value = '款式 ' + (state.styles.length + 1);
+          document.getElementById('stCategory').value = 'mindful';
           document.getElementById('stTitle').value = '';
           document.getElementById('stSubtitle').value = '';
           document.getElementById('stStock').value = 10;
@@ -1657,11 +1763,28 @@
         reader.readAsDataURL(file);
       });
 
-      document.getElementById('styleForm').addEventListener('submit', (e) => {
+      async function saveAdminStylesToCloud() {
+        if (!getApiUrl() || !currentAdminPwd) return true;
+        try {
+          const res = await apiPost({ action: 'admin_save_styles', password: currentAdminPwd, styles: state.styles });
+          if (!res || !res.ok) {
+            showToast((res && res.error) || '雲端儲存款式失敗，請重新整理後再試');
+            return false;
+          }
+          return true;
+        } catch (err) {
+          showToast('網路連線異常，款式尚未同步至雲端');
+          return false;
+        }
+      }
+
+      document.getElementById('styleForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const err = document.getElementById('styleFormErr'); err.classList.add('hidden');
+        const saveBtn = document.getElementById('saveStyleSubmitBtn');
         const editId = document.getElementById('editStyleId').value;
         const label = document.getElementById('stLabel').value.trim();
+        const category = document.getElementById('stCategory').value || 'mindful';
         const title = document.getElementById('stTitle').value.trim();
         const subtitle = document.getElementById('stSubtitle').value.trim();
         const stock = Math.max(0, parseInt(document.getElementById('stStock').value, 10) || 0);
@@ -1669,19 +1792,37 @@
         const active = document.getElementById('stActive').checked;
         const image = document.getElementById('stImageUrl').value.trim() || uploadedImageData || '';
         if (!label || !title) { err.textContent = '請填寫款式標籤與名稱'; err.classList.remove('hidden'); return; }
+        const prevStyles = JSON.parse(JSON.stringify(state.styles));
         if (editId) {
           const st = getStyleById(editId);
-          if (st) { Object.assign(st, { label, title, subtitle, stock, description, active, image }); showToast(`已更新「${title}」`); }
+          if (st) Object.assign(st, { label, category, title, subtitle, stock, description, active, image });
         } else {
-          state.styles.push({ id: 'style_' + Date.now(), category: 'mindful', label, title, subtitle, description, image, stock, active });
-          showToast(`已新增款式「${title}」`);
+          state.styles.push({ id: 'style_' + Date.now(), category, label, title, subtitle, description, image, stock, active });
         }
-        saveState(); if (getApiUrl() && currentAdminPwd) apiPost({ action: 'admin_save_styles', password: currentAdminPwd, styles: state.styles }); document.getElementById('styleModal').classList.add('hidden'); renderAdmin(); renderPublic();
+        if (saveBtn) saveBtn.disabled = true;
+        const ok = await saveAdminStylesToCloud();
+        if (saveBtn) saveBtn.disabled = false;
+        if (!ok) { state.styles = prevStyles; return; }
+        saveState();
+        document.getElementById('styleModal').classList.add('hidden');
+        renderAdmin(); renderPublic();
+        showToast(editId ? `已更新「${title}」` : `已新增款式「${title}」`);
       });
 
-      document.getElementById('adminStylesContainer').addEventListener('click', (e) => {
+      document.getElementById('adminStylesContainer').addEventListener('click', async (e) => {
         const eb = e.target.closest('[data-edit-style]'); if (eb) { openStyleModal(getStyleById(eb.dataset.editStyle)); return; }
-        const tb = e.target.closest('[data-toggle-style]'); if (tb) { const st = getStyleById(tb.dataset.toggleStyle); if (st) { st.active = !st.active; saveState(); if (getApiUrl() && currentAdminPwd) apiPost({ action: 'admin_save_styles', password: currentAdminPwd, styles: state.styles }); renderAdmin(); renderPublic(); } return; }
+        const tb = e.target.closest('[data-toggle-style]');
+        if (tb) {
+          const st = getStyleById(tb.dataset.toggleStyle);
+          if (st) {
+            st.active = !st.active;
+            const ok = await saveAdminStylesToCloud();
+            if (!ok) { st.active = !st.active; return; }
+            saveState(); renderAdmin(); renderPublic();
+            showToast(st.active ? `已上架「${st.title}」` : `已隱藏「${st.title}」`);
+          }
+          return;
+        }
         const db = e.target.closest('[data-delete-style]'); if (db) {
           const st = getStyleById(db.dataset.deleteStyle); if (!st) return;
           pendingDeleteStyleId = st.id;
@@ -1690,22 +1831,45 @@
         }
       });
       document.getElementById('cancelDeleteBtn').addEventListener('click', () => { pendingDeleteStyleId = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); });
-      document.getElementById('doDeleteStyleBtn').addEventListener('click', () => {
-        if (pendingDeleteStyleId) { state.styles = state.styles.filter(s => s.id !== pendingDeleteStyleId); pendingDeleteStyleId = null; saveState(); if (getApiUrl() && currentAdminPwd) apiPost({ action: 'admin_save_styles', password: currentAdminPwd, styles: state.styles }); renderAdmin(); renderPublic(); showToast('已刪除款式'); }
+      document.getElementById('doDeleteStyleBtn').addEventListener('click', async () => {
+        if (pendingDeleteStyleId) {
+          const prevStyles = JSON.parse(JSON.stringify(state.styles));
+          state.styles = state.styles.filter(s => s.id !== pendingDeleteStyleId);
+          const ok = await saveAdminStylesToCloud();
+          if (!ok) { state.styles = prevStyles; return; }
+          pendingDeleteStyleId = null;
+          saveState(); renderAdmin(); renderPublic(); showToast('已刪除款式');
+        }
         document.getElementById('confirmDeleteModal').classList.add('hidden');
       });
 
-      document.getElementById('saveConfigBtn').addEventListener('click', () => {
+      document.getElementById('saveConfigBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('saveConfigBtn');
+        const prevConfig = Object.assign({}, state.config);
         state.config.isOpen = document.getElementById('cfgOpen').checked;
         state.config.fee711 = Math.max(0, parseInt(document.getElementById('cfgFee711').value, 10) || 0);
         state.config.feePost = Math.max(0, parseInt(document.getElementById('cfgFeePost').value, 10) || 0);
         state.config.bank = document.getElementById('cfgBank').value.trim() || defaultState.config.bank;
         state.config.holder = document.getElementById('cfgHolder').value.trim() || defaultState.config.holder;
         state.config.account = document.getElementById('cfgAccount').value.trim() || defaultState.config.account;
-        saveState();
         if (getApiUrl() && currentAdminPwd) {
-          apiPost({ action: 'admin_save_config', password: currentAdminPwd, config: state.config });
+          btn.disabled = true;
+          try {
+            const res = await apiPost({ action: 'admin_save_config', password: currentAdminPwd, config: state.config });
+            if (!res || !res.ok) {
+              state.config = prevConfig;
+              showToast((res && res.error) || '雲端儲存設定失敗');
+              return;
+            }
+          } catch (err) {
+            state.config = prevConfig;
+            showToast('網路連線異常，設定尚未同步至雲端');
+            return;
+          } finally {
+            btn.disabled = false;
+          }
         }
+        saveState();
         renderAdmin(); renderPublic(); showToast('已儲存設定並同步前台');
       });
 
@@ -1714,25 +1878,63 @@
         currentFilter = b.dataset.filter; renderAdmin();
       });
 
-      document.getElementById('adminListContainer').addEventListener('change', (e) => {
+      document.getElementById('adminSearchInput').addEventListener('input', (e) => {
+        adminSearchQuery = e.target.value || '';
+        renderAdmin();
+      });
+
+      document.getElementById('adminListContainer').addEventListener('change', async (e) => {
         if (e.target.classList.contains('status-select')) {
           const r = state.claims.find(c => c.id === e.target.dataset.statusId);
-          if (r) { r.status = e.target.value; saveState(); if (getApiUrl() && currentAdminPwd) apiPost({ action: 'admin_update_claim', password: currentAdminPwd, id: r.id, status: r.status }); renderAdmin(); renderPublic(); showToast(`已更新 ${r.code} 狀態`); }
+          if (r) {
+            const prev = r.status;
+            r.status = e.target.value;
+            if (getApiUrl() && currentAdminPwd) {
+              try {
+                const res = await apiPost({ action: 'admin_update_claim', password: currentAdminPwd, id: r.id, status: r.status });
+                if (!res || !res.ok) {
+                  r.status = prev; renderAdmin();
+                  return showToast((res && res.error) || '雲端更新狀態失敗');
+                }
+              } catch (err) {
+                r.status = prev; renderAdmin();
+                return showToast('網路連線異常，狀態未同步至雲端');
+              }
+            }
+            saveState(); renderAdmin(); renderPublic(); showToast(`已更新 ${r.code} 狀態`);
+          }
         }
         if (e.target.classList.contains('track-input')) {
           const r = state.claims.find(c => c.id === e.target.dataset.trackId);
-          if (r) { r.tracking = e.target.value.trim(); saveState(); if (getApiUrl() && currentAdminPwd) apiPost({ action: 'admin_update_claim', password: currentAdminPwd, id: r.id, tracking: r.tracking }); showToast(`已儲存 ${r.code} 寄件單號`); }
+          if (r) {
+            const prev = r.tracking || '';
+            r.tracking = e.target.value.trim();
+            if (getApiUrl() && currentAdminPwd) {
+              try {
+                const res = await apiPost({ action: 'admin_update_claim', password: currentAdminPwd, id: r.id, tracking: r.tracking });
+                if (!res || !res.ok) {
+                  r.tracking = prev; e.target.value = prev;
+                  return showToast((res && res.error) || '雲端儲存寄件單號失敗');
+                }
+              } catch (err) {
+                r.tracking = prev; e.target.value = prev;
+                return showToast('網路連線異常，寄件單號未同步至雲端');
+              }
+            }
+            saveState(); showToast(`已儲存 ${r.code} 寄件單號`);
+          }
         }
       });
 
       document.getElementById('exportCsvBtn').addEventListener('click', () => {
-        if (!state.claims.length) return showToast('目前尚無名單可匯出');
+        const list = getFilteredClaims();
+        if (!list.length) return showToast('目前篩選結果尚無名單可匯出');
         const headers = ['結緣編號','狀態','款式','收件人','手機','聯絡方式','寄送方式','門市或地址','運費','匯款後五碼','寄件單號','留言','登記時間'];
-        const rows = state.claims.map(c => [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),c.name,"'"+c.phone,c.contact,c.shipping==='711'?'7-11店到店':'郵局掛號',c.destination,c.fee,c.last5?"'"+c.last5:'',c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+        const rows = list.map(c => [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),c.name,"'"+c.phone,c.contact,c.shipping==='711'?'7-11店到店':'郵局掛號',c.destination,c.fee,c.last5?"'"+c.last5:'',c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
         const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '手巾公益結緣寄件名單.csv';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        showToast('已匯出 CSV 寄件名單');
+        showToast(`已匯出 ${list.length} 筆 CSV 寄件名單`);
       });
 
       renderPublic();
