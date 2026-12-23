@@ -854,7 +854,7 @@
     (function () {
       const STORAGE_KEY = 'all_life_handkerchief_giveaway_v3';
       const API_URL_KEY = 'charity_apps_script_url_v1';
-      const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzNf_exHmwQeS3LGxyr1Fu9DTcMGLswlprx3uh8cY5siOaOjzeaKb_DAxGMSukXu4rdig/exec';
+      const DEFAULT_API_URL = location.hostname.endsWith('workers.dev') ? '/api' : 'https://script.google.com/macros/s/AKfycbzNf_exHmwQeS3LGxyr1Fu9DTcMGLswlprx3uh8cY5siOaOjzeaKb_DAxGMSukXu4rdig/exec';
       const ADMIN_FALLBACK_PWD = 'ZenLove#2026';
       let currentAdminPwd = '';
       let remoteUsedByStyle = null;
@@ -1495,7 +1495,7 @@
 
       document.getElementById('saveApiUrlBtn').addEventListener('click', async () => {
         const val = document.getElementById('cfgApiUrl').value.trim();
-        if (val && !val.startsWith('https://script.google.com/')) {
+        if (val && !val.startsWith('https://script.google.com/') && val !== '/api') {
           return showToast('請輸入正確的 Google Apps Script 網址（https://script.google.com/...）');
         }
         if (val) localStorage.setItem(API_URL_KEY, val);
@@ -1557,10 +1557,18 @@
               updateSyncBadges();
               renderAdmin();
               return;
+            } else {
+              const errEl = document.getElementById('adminLoginErr');
+              errEl.textContent = (res && res.error) ? res.error : '密碼不正確，請重新輸入';
+              errEl.classList.remove('hidden');
+              return;
             }
-          } catch (err) {}
-          document.getElementById('adminLoginErr').classList.remove('hidden');
-          return;
+          } catch (err) {
+            const errEl = document.getElementById('adminLoginErr');
+            errEl.textContent = '無法連線至 Google 試算表（請確認 Apps Script 已部署為「所有人」存取）';
+            errEl.classList.remove('hidden');
+            return;
+          }
         }
         if (pwd === ADMIN_FALLBACK_PWD) {
           currentAdminPwd = pwd;
