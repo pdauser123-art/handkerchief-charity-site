@@ -463,7 +463,7 @@
         <div class="badge-row">
           <span class="badge-seal"><span class="badge-dot"></span>非賣品・純公益免費結緣</span>
           <span class="badge-sage">給全部生命系列的唯識家人</span>
-          <span id="syncStatusBadge" class="badge-sage hidden">☁️ 雲端試算表即時同步中</span>
+          <span id="syncStatusBadge" class="badge-sage hidden">☁️ 雲端資料庫即時同步中</span>
         </div>
 
         <h1 class="serif">把溫柔與提醒，安住在日常裡</h1>
@@ -1352,7 +1352,7 @@
           createdAt: `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
         };
         if (getApiUrl()) {
-          showToast('正在寫入 Google 試算表...');
+          showToast('正在送出結緣登記...');
           apiPost({ action: 'claim', style: chosenStyle.id, name, phone, contact, shipping, destination, note })
             .then(res => {
               if (!res || !res.ok) { showFormError((res && res.error) || '登記失敗，請稍後再試'); return; }
@@ -1376,7 +1376,7 @@
       updateSyncBadges();
       syncPublicFromCloud();
               document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
-              showToast('登記成功！已同步至雲端試算表');
+              showToast('登記成功！已為您保留名額');
             }).catch(() => showFormError('網路連線異常，請稍後再試。'));
           return;
         }
@@ -1440,10 +1440,19 @@
       document.getElementById('lookupModal').addEventListener('click', (e) => { if (e.target.id === 'lookupModal') document.getElementById('lookupModal').classList.add('hidden'); });
       document.getElementById('doLookupBtn').addEventListener('click', renderLookup);
 
-      function renderLookup() {
+      async function renderLookup() {
         const phone = document.getElementById('lookupPhoneInput').value.replace(/\D/g, '');
         const box = document.getElementById('lookupResult');
-        const rec = state.claims.find(c => c.phone === phone);
+        let rec = state.claims.find(c => c.phone === phone);
+        if (getApiUrl() && phone) {
+          try {
+            const data = await apiGet({ action: 'lookup', phone });
+            if (data && data.ok) {
+              rec = data.record;
+              if (data.account) state.config.account = data.account;
+            }
+          } catch (e) {}
+        }
         box.classList.remove('hidden');
         if (!rec) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone || '空白')}」的登記紀錄。</div>`; return; }
         const st = STATUS_LABEL[rec.status] || STATUS_LABEL.pending;
@@ -1469,6 +1478,7 @@
           const val = document.getElementById('lookupLast5Input').value.replace(/\D/g, '');
           if (val.length !== 5) return showToast('請輸入正確的 5 碼數字');
           rec.last5 = val; if (rec.status === 'pending') rec.status = 'reported';
+          if (getApiUrl()) { apiPost({ action: 'report_last5', id: rec.id, phone: rec.phone, last5: val }); }
           saveState(); renderLookup(); showToast('已更新匯款後五碼');
         });
       }
@@ -1530,7 +1540,7 @@
         document.getElementById('syncStatusBadge').classList.toggle('hidden', !connected);
         const ab = document.getElementById('adminSyncBadge');
         if (ab) {
-          ab.textContent = connected ? '☁️ 已連線 Google 試算表' : '單機暫存模式';
+          ab.textContent = connected ? '☁️ 已連線 Cloudflare D1' : '單機暫存模式';
           ab.className = 'status-pill ' + (connected ? 'st-paid' : 'st-pending');
         }
         const inp = document.getElementById('cfgApiUrl');
@@ -1565,7 +1575,7 @@
             }
           } catch (err) {
             const errEl = document.getElementById('adminLoginErr');
-            errEl.textContent = '無法連線至 Google 試算表（請確認 Apps Script 已部署為「所有人」存取）';
+            errEl.textContent = '連線失敗，請稍後再試';
             errEl.classList.remove('hidden');
             return;
           }
@@ -1672,7 +1682,7 @@
 
       document.getElementById('adminStylesContainer').addEventListener('click', (e) => {
         const eb = e.target.closest('[data-edit-style]'); if (eb) { openStyleModal(getStyleById(eb.dataset.editStyle)); return; }
-        const tb = e.target.closest('[data-toggle-style]'); if (tb) { const st = getStyleById(tb.dataset.toggleStyle); if (st) { st.active = !st.active; saveState(); renderAdmin(); renderPublic(); } return; }
+        const tb = e.target.closest('[data-toggle-style]'); if (tb) { const st = getStyleById(tb.dataset.toggleStyle); if (st) { st.active = !st.active; saveState(); if (getApiUrl() && currentAdminPwd) apiPost({ action: 'admin_save_styles', password: currentAdminPwd, styles: state.styles }); renderAdmin(); renderPublic(); } return; }
         const db = e.target.closest('[data-delete-style]'); if (db) {
           const st = getStyleById(db.dataset.deleteStyle); if (!st) return;
           pendingDeleteStyleId = st.id;
@@ -1682,7 +1692,7 @@
       });
       document.getElementById('cancelDeleteBtn').addEventListener('click', () => { pendingDeleteStyleId = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); });
       document.getElementById('doDeleteStyleBtn').addEventListener('click', () => {
-        if (pendingDeleteStyleId) { state.styles = state.styles.filter(s => s.id !== pendingDeleteStyleId); pendingDeleteStyleId = null; saveState(); renderAdmin(); renderPublic(); showToast('已刪除款式'); }
+        if (pendingDeleteStyleId) { state.styles = state.styles.filter(s => s.id !== pendingDeleteStyleId); pendingDeleteStyleId = null; saveState(); if (getApiUrl() && currentAdminPwd) apiPost({ action: 'admin_save_styles', password: currentAdminPwd, styles: state.styles }); renderAdmin(); renderPublic(); showToast('已刪除款式'); }
         document.getElementById('confirmDeleteModal').classList.add('hidden');
       });
 
