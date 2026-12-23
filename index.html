@@ -700,7 +700,14 @@
             <input id="cfgApiUrl" class="input" style="flex:1;min-width:200px" type="text" placeholder="/api 或 https://script.google.com/macros/s/.../exec" />
             <button type="button" id="saveApiUrlBtn" class="btn-primary" style="border-radius:14px;padding:10px 18px;font-size:13.5px">儲存並連線</button>
           </div>
-          <span class="hint">連線 Cloudflare D1 時密碼由 Worker 環境變數或資料庫管理；清空並儲存可切換回單機暫存模式。</span>
+          <span class="hint">連線 Cloudflare D1 時密碼由資料庫管理；清空並儲存可切換回單機暫存模式。</span>
+        </div>
+        <div class="field" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
+          <label for="cfgNewPwd">修改後台管理密碼（至少 6 碼）</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input id="cfgNewPwd" class="input" style="flex:1;min-width:180px" type="password" placeholder="輸入新密碼（至少 6 個字元）" />
+            <button type="button" id="changeAdminPwdBtn" class="btn-secondary" style="border-radius:14px;padding:10px 18px;font-size:13.5px">更新密碼</button>
+          </div>
         </div>
       </div>
 
@@ -912,7 +919,7 @@
         if (s.length === 2) return s[0] + '○';
         return s[0] + '○'.repeat(s.length - 2) + s[s.length - 1];
       }
-      const BUILT_IN_GALLERY = {"styleA": [{"src": "./images/styleA-1.webp", "caption": "正俯拍全展開"}, {"src": "./images/styleA-2.webp", "caption": "木桌茶席情境"}, {"src": "./images/styleA-3.webp", "caption": "折疊特寫"}], "styleB": [{"src": "./images/styleB-1.webp", "caption": "全展開俯拍"}, {"src": "./images/styleB-2.webp", "caption": "木桌日常情境"}], "styleC": [{"src": "./images/styleC-1.webp", "caption": "全展開俯拍"}, {"src": "./images/styleC-2.webp", "caption": "折疊展示"}, {"src": "./images/styleC-3.webp", "caption": "捲筒麻繩示意"}, {"src": "./images/styleC-4.webp", "caption": "牛皮紙禮盒示意"}], "styleD": [{"src": "./images/styleD-1.webp", "caption": "全展開斜拍"}, {"src": "./images/styleD-2.webp", "caption": "折疊展示"}, {"src": "./images/styleD-3.webp", "caption": "掛牆展示"}, {"src": "./images/styleD-4.webp", "caption": "花卉與布料特寫"}], "styleE": [{"src": "./images/styleE-1.webp", "caption": "全展開斜拍"}, {"src": "./images/styleE-2.webp", "caption": "細節特寫"}], "styleF": [{"src": "./images/styleF-1.webp", "caption": "全展開俯拍"}]};
+      const BUILT_IN_GALLERY = {"styleA": [{"src": "./images/styleA-1.webp?v=2", "caption": "正俯拍全展開"}, {"src": "./images/styleA-2.webp?v=2", "caption": "木桌茶席情境"}, {"src": "./images/styleA-3.webp?v=2", "caption": "折疊特寫"}], "styleB": [{"src": "./images/styleB-1.webp?v=2", "caption": "全展開俯拍"}, {"src": "./images/styleB-2.webp?v=2", "caption": "木桌日常情境"}], "styleC": [{"src": "./images/styleC-1.webp?v=2", "caption": "全展開俯拍"}, {"src": "./images/styleC-2.webp?v=2", "caption": "折疊展示"}, {"src": "./images/styleC-3.webp?v=2", "caption": "捲筒麻繩示意"}, {"src": "./images/styleC-4.webp?v=2", "caption": "牛皮紙禮盒示意"}], "styleD": [{"src": "./images/styleD-1.webp?v=2", "caption": "全展開斜拍"}, {"src": "./images/styleD-2.webp?v=2", "caption": "折疊展示"}, {"src": "./images/styleD-3.webp?v=2", "caption": "掛牆展示"}, {"src": "./images/styleD-4.webp?v=2", "caption": "花卉與布料特寫"}], "styleE": [{"src": "./images/styleE-1.webp?v=2", "caption": "全展開斜拍"}, {"src": "./images/styleE-2.webp?v=2", "caption": "細節特寫"}], "styleF": [{"src": "./images/styleF-1.webp?v=2", "caption": "全展開俯拍"}]};
 
       const DEFAULT_PLACEHOLDER_IMG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">' +
@@ -1621,6 +1628,30 @@
           remoteUsedByStyle = null;
           renderPublic(); renderAdmin();
           showToast('已切換回單機暫存模式');
+        }
+      });
+
+      document.getElementById('changeAdminPwdBtn').addEventListener('click', async () => {
+        const inp = document.getElementById('cfgNewPwd');
+        const btn = document.getElementById('changeAdminPwdBtn');
+        const newPassword = inp.value.trim();
+        if (!getApiUrl()) return showToast('單機暫存模式不需密碼，請先連線雲端資料庫');
+        if (!currentAdminPwd) return showToast('請先以管理密碼登入後台');
+        if (newPassword.length < 6) return showToast('新密碼至少需 6 個字元');
+        btn.disabled = true;
+        try {
+          const res = await apiPost({ action: 'admin_change_password', password: currentAdminPwd, newPassword });
+          if (!res || !res.ok) {
+            showToast((res && res.error) || '修改密碼失敗');
+            return;
+          }
+          currentAdminPwd = newPassword;
+          inp.value = '';
+          showToast('已更新後台管理密碼！');
+        } catch (err) {
+          showToast('網路連線異常，修改密碼失敗');
+        } finally {
+          btn.disabled = false;
         }
       });
 
