@@ -538,7 +538,7 @@
       <div class="form-head">
         <div>
           <h2 class="sec-title serif">結緣登記表單</h2>
-          <p class="sec-sub">送出保留名額後，畫面將顯示運費匯款帳號與專屬結緣編號</p>
+          <p class="sec-sub">送出保留名額後，畫面將顯示專屬結緣編號與運費支付方式</p>
         </div>
         <span class="badge-sage">每人限 1 條</span>
       </div>
@@ -583,14 +583,14 @@
               <input type="radio" name="shipping" value="711" class="ship-radio sr-only" checked />
               <div class="ship-card">
                 <div class="ship-name">7-11 店到店</div>
-                <div class="ship-fee">運費 <strong>NT$<span id="labelFee711">60</span></strong></div>
+                <div class="ship-fee">取貨付款 <strong>NT$<span id="labelFee711">60</span></strong></div>
               </div>
             </label>
             <label>
               <input type="radio" name="shipping" value="post" class="ship-radio sr-only" />
               <div class="ship-card">
                 <div class="ship-name">郵局掛號</div>
-                <div class="ship-fee">運費 <strong>NT$<span id="labelFeePost">40</span></strong></div>
+                <div class="ship-fee">先匯運費 <strong>NT$<span id="labelFeePost">40</span></strong></div>
               </div>
             </label>
           </div>
@@ -601,10 +601,12 @@
               <a href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--sage);font-weight:600;text-decoration:underline">查詢 7-11 門市店號 ↗</a>
             </div>
             <input id="inputStore" class="input" type="text" placeholder="例如：林邊門市（或 6 碼店號）" />
+            <span class="hint">選擇 7-11 店到店為「取貨付款」，免事先匯款，到店取件時再支付運費即可。</span>
           </div>
           <div id="fieldPost" class="field hidden" style="margin-top:12px">
             <label for="inputAddress">郵遞區號與完整收件地址 <span class="req">*</span></label>
             <input id="inputAddress" class="input" type="text" placeholder="例如：927 屏東縣林邊鄉..." />
+            <span class="hint">選擇郵局掛號須先匯款運費並回報後五碼，對帳完成後寄出。</span>
           </div>
         </div>
 
@@ -615,7 +617,7 @@
 
         <label class="agree-box">
           <input id="inputAgree" type="checkbox" />
-          <span>我了解本手巾為<strong>純公益免費結緣（非賣品）</strong>，願意自付實際寄送運費，並於送出登記後完成匯款與後五碼回報。</span>
+          <span>我了解本手巾為<strong>純公益免費結緣（非賣品）</strong>，願意自付實際寄送運費（7-11 店到店取貨付款，或郵局掛號完成匯款與後五碼回報）。</span>
         </label>
 
         <div id="formError" class="error-box hidden"></div>
@@ -631,7 +633,19 @@
           <p style="font-size:14px;color:var(--sage-dark)">結緣編號：<strong id="resCode" style="font-size:17px">LOVE-001</strong></p>
         </div>
 
-        <div class="bank-box">
+        <div id="resCodBox" class="bank-box hidden">
+          <div style="font-weight:700;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--sage-dark)">7-11 店到店取貨付款（無需事先匯款）</div>
+          <div class="grid-2">
+            <div><span style="color:var(--ink-sub)">取貨付款金額：</span><strong style="color:var(--seal);font-size:17px">NT$<span id="resCodFee">65</span></strong></div>
+            <div><span style="color:var(--ink-sub)">結緣款式：</span><strong id="resCodStyle"></strong></div>
+            <div style="grid-column:1 / -1"><span style="color:var(--ink-sub)">取件門市：</span><strong id="resCodStore"></strong></div>
+          </div>
+          <p style="font-size:13px;color:var(--ink-sub);padding-top:6px;border-top:1px solid var(--line)">
+            本筆為超商取貨付款，<strong>不需要匯款也不需要回報後五碼</strong>。待主揪寄出後，您可隨時透過手機號碼於「查進度」查看寄件單號，並留意超商取貨簡訊通知。
+          </p>
+        </div>
+
+        <div id="resBankBox" class="bank-box">
           <div style="font-weight:700;padding-bottom:8px;border-bottom:1px solid var(--line)">請完成運費匯款（手巾免費結緣，僅收實際運費）</div>
           <div class="grid-2">
             <div><span style="color:var(--ink-sub)">應付運費：</span><strong style="color:var(--seal);font-size:17px">NT$<span id="resFee">60</span></strong></div>
@@ -645,7 +659,7 @@
           </div>
         </div>
 
-        <div class="bank-box" style="background:#fff">
+        <div id="resLast5Box" class="bank-box" style="background:#fff">
           <div style="font-weight:700">匯款完成後，可於此立即回報帳號後五碼</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <input id="resLast5Input" class="input" style="flex:1;min-width:160px" type="text" inputmode="numeric" maxlength="5" placeholder="請輸入轉帳帳號後 5 碼" />
@@ -746,12 +760,16 @@
           </label>
         </div>
         <div class="grid-2">
-          <div class="field"><label for="cfgFee711">7-11 店到店運費 (NT$)</label><input id="cfgFee711" class="input" type="number" min="0" /></div>
+          <div class="field"><label for="cfgFee711">7-11 店到店取貨付款運費 (NT$)</label><input id="cfgFee711" class="input" type="number" min="0" /></div>
           <div class="field"><label for="cfgFeePost">郵局掛號運費 (NT$)</label><input id="cfgFeePost" class="input" type="number" min="0" /></div>
-          <div class="field"><label for="cfgBank">匯款銀行代碼與名稱</label><input id="cfgBank" class="input" type="text" /></div>
-          <div class="field"><label for="cfgHolder">戶名</label><input id="cfgHolder" class="input" type="text" /></div>
+          <div class="field"><label for="cfgBank">匯款銀行代碼與名稱（郵局掛號用）</label><input id="cfgBank" class="input" type="text" /></div>
+          <div class="field"><label for="cfgHolder">戶名（郵局掛號用）</label><input id="cfgHolder" class="input" type="text" /></div>
         </div>
-        <div class="field" style="margin-top:12px"><label for="cfgAccount">匯款帳號</label><input id="cfgAccount" class="input" type="text" /></div>
+        <div class="field" style="margin-top:12px">
+          <label for="cfgAccount">匯款帳號（郵局掛號用）</label>
+          <input id="cfgAccount" class="input" type="text" />
+          <span class="hint">匯款資訊僅顯示給選擇「郵局掛號」的家人；7-11 店到店為取貨付款免事先匯款。</span>
+        </div>
         <div style="display:flex;justify-content:flex-end;margin-top:16px">
           <button type="button" id="saveConfigBtn" class="btn-primary" style="padding:10px 20px;font-size:13.5px">儲存設定並同步前台</button>
         </div>
@@ -764,7 +782,7 @@
             <button type="button" data-filter="all" class="filter-btn chip active">全部</button>
             <button type="button" data-filter="pending" class="filter-btn chip">待匯款</button>
             <button type="button" data-filter="reported" class="filter-btn chip">已回報待對帳</button>
-            <button type="button" data-filter="paid" class="filter-btn chip">已對帳待寄出</button>
+            <button type="button" data-filter="paid" class="filter-btn chip">待寄出（含取貨付款）</button>
             <button type="button" data-filter="shipped" class="filter-btn chip">已寄出</button>
             <button type="button" data-filter="cancelled" class="filter-btn chip">已釋放名額</button>
           </div>
@@ -955,6 +973,7 @@
       const STATUS_LABEL = {
         pending: { text: '待匯款', cls: 'st-pending' },
         reported: { text: '已回報後五碼', cls: 'st-reported' },
+        cod: { text: '取貨付款待寄出', cls: 'st-paid' },
         paid: { text: '已對帳待寄出', cls: 'st-paid' },
         shipped: { text: '已寄出', cls: 'st-shipped' },
         cancelled: { text: '已釋放名額', cls: 'st-cancelled' }
@@ -1253,6 +1272,7 @@
         }
         box.innerHTML = list.map(item => {
           const st = STATUS_LABEL[item.status] || STATUS_LABEL.pending;
+          const isCod = item.shipping === '711';
           return `
             <div class="bank-box">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
@@ -1262,13 +1282,14 @@
               <div class="grid-2" style="font-size:13px;color:#554D45">
                 <div>款式：<strong>${escapeHtml(getStyleDisplayName(item))}</strong></div>
                 <div>聯絡方式：${escapeHtml(item.contact)}</div>
-                <div>寄送：${item.shipping === '711' ? '7-11 店到店' : '郵局掛號'}（${escapeHtml(item.destination)}／NT$${item.fee}）</div>
-                <div>匯款後五碼：<strong style="color:var(--seal)">${item.last5 ? escapeHtml(item.last5) : '尚未回報'}</strong></div>
+                <div>寄送：${isCod ? '7-11 店到店（取貨付款）' : '郵局掛號'}（${escapeHtml(item.destination)}／NT$${item.fee}）</div>
+                <div>${isCod ? '付款方式：<strong style="color:var(--sage)">7-11 取貨付款（免對帳）</strong>' : `匯款後五碼：<strong style="color:var(--seal)">${item.last5 ? escapeHtml(item.last5) : '尚未回報'}</strong>`}</div>
               </div>
               ${item.note ? `<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px">💬 ${escapeHtml(item.note)}</div>` : ''}
               <div class="bank-row">
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                   <select data-status-id="${item.id}" class="status-select input" style="width:auto;padding:6px 10px;font-size:13px;background:#fff">
+                    <option value="cod" ${item.status==='cod'?'selected':''}>取貨付款待寄出</option>
                     <option value="pending" ${item.status==='pending'?'selected':''}>待匯款</option>
                     <option value="reported" ${item.status==='reported'?'selected':''}>已回報後五碼</option>
                     <option value="paid" ${item.status==='paid'?'selected':''}>已對帳待寄出</option>
@@ -1290,7 +1311,11 @@
       function getFilteredClaims() {
         const q = adminSearchQuery.trim().toLowerCase();
         return state.claims.filter(c => {
-          if (currentFilter !== 'all' && c.status !== currentFilter) return false;
+          if (currentFilter === 'paid') {
+            if (c.status !== 'paid' && c.status !== 'cod') return false;
+          } else if (currentFilter !== 'all' && c.status !== currentFilter) {
+            return false;
+          }
           if (!q) return true;
           const hay = [c.code, c.name, c.phone, c.last5, c.contact, c.destination, getStyleDisplayName(c)].join(' ').toLowerCase();
           return hay.includes(q);
@@ -1403,6 +1428,32 @@
         b.textContent = msg; b.classList.remove('hidden');
       }
 
+      function showSuccessCard(r) {
+        const isCod = r.shipping === '711';
+        document.getElementById('resCode').textContent = r.code;
+        document.getElementById('resCodBox').classList.toggle('hidden', !isCod);
+        document.getElementById('resBankBox').classList.toggle('hidden', isCod);
+        document.getElementById('resLast5Box').classList.toggle('hidden', isCod);
+        if (isCod) {
+          document.getElementById('resCodFee').textContent = r.fee;
+          document.getElementById('resCodStyle').textContent = r.styleName;
+          document.getElementById('resCodStore').textContent = r.destination || '';
+        } else {
+          document.getElementById('resFee').textContent = r.fee;
+          document.getElementById('resStyle').textContent = r.styleName;
+          document.getElementById('resBank').textContent = state.config.bank;
+          document.getElementById('resHolder').textContent = state.config.holder;
+          document.getElementById('resAccount').textContent = state.config.account;
+          document.getElementById('resLast5Input').value = '';
+          document.getElementById('resLast5Status').classList.add('hidden');
+        }
+        document.getElementById('claimForm').classList.add('hidden');
+        document.getElementById('successCard').classList.remove('hidden');
+        document.getElementById('claimForm').reset();
+        document.getElementById('field711').classList.remove('hidden');
+        document.getElementById('fieldPost').classList.add('hidden');
+      }
+
       document.getElementById('claimForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         document.getElementById('formError').classList.add('hidden');
@@ -1439,19 +1490,7 @@
             const r = res.record;
             lastCreatedId = r.id;
             if (remoteUsedByStyle) remoteUsedByStyle[chosenStyle.id] = (remoteUsedByStyle[chosenStyle.id] || 0) + 1;
-            document.getElementById('resCode').textContent = r.code;
-            document.getElementById('resFee').textContent = r.fee;
-            document.getElementById('resStyle').textContent = r.styleName;
-            document.getElementById('resBank').textContent = state.config.bank;
-            document.getElementById('resHolder').textContent = state.config.holder;
-            document.getElementById('resAccount').textContent = state.config.account;
-            document.getElementById('resLast5Input').value = '';
-            document.getElementById('resLast5Status').classList.add('hidden');
-            document.getElementById('claimForm').classList.add('hidden');
-            document.getElementById('successCard').classList.remove('hidden');
-            document.getElementById('claimForm').reset();
-            document.getElementById('field711').classList.remove('hidden');
-            document.getElementById('fieldPost').classList.add('hidden');
+            showSuccessCard(r);
             renderPublic();
             syncPublicFromCloud();
             document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
@@ -1475,24 +1514,12 @@
           style: chosenStyle.id, styleName: `${chosenStyle.label}：${chosenStyle.title}`,
           name, phone, contact, shipping, destination,
           fee: shipping === '711' ? state.config.fee711 : state.config.feePost,
-          note, last5: '', tracking: '', status: 'pending',
+          note, last5: '', tracking: '', status: shipping === '711' ? 'cod' : 'pending',
           createdAt: `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
         };
         state.claims.unshift(record); saveState(); lastCreatedId = record.id;
 
-        document.getElementById('resCode').textContent = record.code;
-        document.getElementById('resFee').textContent = record.fee;
-        document.getElementById('resStyle').textContent = record.styleName;
-        document.getElementById('resBank').textContent = state.config.bank;
-        document.getElementById('resHolder').textContent = state.config.holder;
-        document.getElementById('resAccount').textContent = state.config.account;
-        document.getElementById('resLast5Input').value = '';
-        document.getElementById('resLast5Status').classList.add('hidden');
-        document.getElementById('claimForm').classList.add('hidden');
-        document.getElementById('successCard').classList.remove('hidden');
-        document.getElementById('claimForm').reset();
-        document.getElementById('field711').classList.remove('hidden');
-        document.getElementById('fieldPost').classList.add('hidden');
+        showSuccessCard(record);
         renderPublic();
         document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
         showToast('登記成功！已為您保留名額');
@@ -1580,8 +1607,9 @@
         }
         box.classList.remove('hidden');
         if (!rec) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone)}」的登記紀錄。</div>`; return; }
-        const st = STATUS_LABEL[rec.status] || STATUS_LABEL.pending;
-        const canEditLast5 = rec.status === 'pending' || rec.status === 'reported';
+        const isCod = rec.shipping === '711' || rec.status === 'cod';
+        const st = (isCod && rec.status === 'pending') ? STATUS_LABEL.cod : (STATUS_LABEL[rec.status] || STATUS_LABEL.pending);
+        const canEditLast5 = !isCod && (rec.status === 'pending' || rec.status === 'reported');
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <strong>${escapeHtml(rec.code)}・${escapeHtml(maskName(rec.name))}</strong>
@@ -1589,7 +1617,10 @@
           </div>
           <div style="font-size:13px;color:#554D45;display:flex;flex-direction:column;gap:4px">
             <div>款式：${escapeHtml(getStyleDisplayName(rec))}</div>
-            <div>應付運費：<strong style="color:var(--seal)">NT$${rec.fee}</strong></div>
+            ${isCod
+              ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（NT$${rec.fee}，免事先匯款）</strong></div>`
+              : `<div>應付運費：<strong style="color:var(--seal)">NT$${rec.fee}</strong></div>`
+            }
             ${canEditLast5 ? `
               <div>匯款銀行：<strong>${escapeHtml(state.config.bank)}</strong>（戶名：${escapeHtml(state.config.holder)}）</div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -1597,7 +1628,7 @@
                 <button type="button" id="lookupCopyAccBtn" class="mini-btn sage">一鍵複製帳號</button>
               </div>
             ` : ''}
-            ${rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
+            ${!isCod && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
             ${rec.tracking ? `<div>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></div>` : ''}
           </div>
           ${canEditLast5 ? `
@@ -2164,8 +2195,8 @@
       document.getElementById('exportCsvBtn').addEventListener('click', () => {
         const list = getFilteredClaims();
         if (!list.length) return showToast('目前篩選結果尚無名單可匯出');
-        const headers = ['結緣編號','狀態','款式','收件人','手機','聯絡方式','寄送方式','門市或地址','運費','匯款後五碼','寄件單號','留言','登記時間'];
-        const rows = list.map(c => [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),c.name,"'"+c.phone,c.contact,c.shipping==='711'?'7-11店到店':'郵局掛號',c.destination,c.fee,c.last5?"'"+c.last5:'',c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+        const headers = ['結緣編號','狀態','款式','收件人','手機','聯絡方式','寄送方式','門市或地址','運費','匯款後五碼／付款方式','寄件單號','留言','登記時間'];
+        const rows = list.map(c => [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),c.name,"'"+c.phone,c.contact,c.shipping==='711'?'7-11店到店(取貨付款)':'郵局掛號',c.destination,c.fee,c.shipping==='711'?'取貨付款':(c.last5?"'"+c.last5:''),c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
         const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '手巾公益結緣寄件名單.csv';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
