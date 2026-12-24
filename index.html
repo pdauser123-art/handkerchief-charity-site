@@ -608,6 +608,12 @@
             <input id="inputAddress" class="input" type="text" placeholder="例如：927 屏東縣林邊鄉..." />
             <span class="hint">選擇郵局掛號須先匯款運費並回報後五碼，對帳完成後寄出。</span>
           </div>
+
+          <div id="freeCodeField" class="field hidden" style="margin-top:12px">
+            <label for="inputFreeCode">免運通關碼（選填）</label>
+            <input id="inputFreeCode" class="input" type="text" placeholder="若有收到主揪提供的專屬免運碼請填寫，無則留空" />
+            <span class="hint">僅限收到專屬免運碼的家人填寫；一般結緣直接留空即可。</span>
+          </div>
         </div>
 
         <div class="field">
@@ -631,6 +637,18 @@
           <div class="success-icon">✓</div>
           <h3 class="serif" style="font-size:22px">已為您保留結緣名額</h3>
           <p style="font-size:14px;color:var(--sage-dark)">結緣編號：<strong id="resCode" style="font-size:17px">LOVE-001</strong></p>
+        </div>
+
+        <div id="resFreeBox" class="bank-box hidden" style="background:var(--sage-tint);border-color:rgba(79,109,86,0.25)">
+          <div style="font-weight:700;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--sage-dark)">🎉 已套用專屬免運通關碼（免運費・無需付款或匯款）</div>
+          <div class="grid-2">
+            <div><span style="color:var(--ink-sub)">應付運費：</span><strong style="color:var(--sage-dark);font-size:17px">NT$0（免運）</strong></div>
+            <div><span style="color:var(--ink-sub)">結緣款式：</span><strong id="resFreeStyle"></strong></div>
+            <div style="grid-column:1 / -1"><span style="color:var(--ink-sub)">寄送資訊：</span><strong id="resFreeDest"></strong></div>
+          </div>
+          <p style="font-size:13px;color:var(--ink-sub);padding-top:6px;border-top:1px solid var(--line)">
+            本筆已享專屬免運，<strong>不需要匯款也不需要取貨付款</strong>。主揪寄出後，您可隨時用手機號碼於「查進度」查看寄件單號。
+          </p>
         </div>
 
         <div id="resCodBox" class="bank-box hidden">
@@ -784,6 +802,17 @@
           <label for="cfgAccount">匯款帳號（郵局掛號用）</label>
           <input id="cfgAccount" class="input" type="text" />
           <span class="hint">匯款資訊僅顯示給選擇「郵局掛號」的家人；7-11 店到店為取貨付款免事先匯款。</span>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+          <label style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;cursor:pointer;color:var(--sage-dark)">
+            <input id="cfgFreeCodeEnabled" type="checkbox" style="width:16px;height:16px;accent-color:var(--sage)" />
+            開啟「特定人免運通關碼」欄位（取消勾選即於前台完全隱藏）
+          </label>
+          <div class="field">
+            <label for="cfgFreeCodeList">免運通關碼清單（可設多組，用逗號分隔）</label>
+            <input id="cfgFreeCodeList" class="input" type="text" placeholder="例如：VIP2026, 感謝有你" />
+            <span class="hint">通關碼只儲存在雲端後台，不會公開給一般訪客；私訊給特定家人填表輸入即可免運。</span>
+          </div>
         </div>
         <div style="display:flex;justify-content:flex-end;margin-top:16px">
           <button type="button" id="saveConfigBtn" class="btn-primary" style="padding:10px 20px;font-size:13.5px">儲存設定並同步前台</button>
@@ -997,6 +1026,8 @@
       const defaultState = {
         config: {
           isOpen: true,
+          freeCodeEnabled: false,
+          freeCodeList: '',
           fee711: 60,
           feePost: 40,
           bank: '700 中華郵政（請於後台改為真實銀行）',
@@ -1159,6 +1190,8 @@
         document.getElementById('heroProgressBar').style.width = (totals.totalMax > 0 ? Math.round((totals.totalRemain / totals.totalMax) * 100) : 0) + '%';
         document.getElementById('galleryHeading').textContent = totals.activeStyles.length > 0 ? `${totals.activeStyles.length} 款暖心小物・細看寓意` : '暖心小物鑑賞區';
         document.getElementById('labelFee711').textContent = state.config.fee711;
+        const fcEl = document.getElementById('freeCodeField');
+        if (fcEl) fcEl.classList.toggle('hidden', !state.config.freeCodeEnabled);
         document.getElementById('labelFeePost').textContent = state.config.feePost;
 
         document.querySelectorAll('#categoryFilterBar .chip').forEach(btn => {
@@ -1289,6 +1322,8 @@
         }).join('');
 
         document.getElementById('cfgOpen').checked = !!state.config.isOpen;
+        document.getElementById('cfgFreeCodeEnabled').checked = !!state.config.freeCodeEnabled;
+        document.getElementById('cfgFreeCodeList').value = state.config.freeCodeList || '';
         document.getElementById('cfgFee711').value = state.config.fee711;
         document.getElementById('cfgFeePost').value = state.config.feePost;
         document.getElementById('cfgBank').value = state.config.bank;
@@ -1479,12 +1514,17 @@
       }
 
       function showSuccessCard(r) {
-        const isCod = r.shipping === '711';
+        const isFree = Number(r.fee) === 0;
+        const isCod = !isFree && r.shipping === '711';
         document.getElementById('resCode').textContent = r.code;
+        document.getElementById('resFreeBox').classList.toggle('hidden', !isFree);
         document.getElementById('resCodBox').classList.toggle('hidden', !isCod);
-        document.getElementById('resBankBox').classList.toggle('hidden', isCod);
-        document.getElementById('resLast5Box').classList.toggle('hidden', isCod);
-        if (isCod) {
+        document.getElementById('resBankBox').classList.toggle('hidden', isFree || isCod);
+        document.getElementById('resLast5Box').classList.toggle('hidden', isFree || isCod);
+        if (isFree) {
+          document.getElementById('resFreeStyle').textContent = r.styleName;
+          document.getElementById('resFreeDest').textContent = (r.shipping === '711' ? '7-11 店到店：' : '郵局掛號：') + (r.destination || '');
+        } else if (isCod) {
           document.getElementById('resCodFee').textContent = r.fee;
           document.getElementById('resCodStyle').textContent = r.styleName;
           document.getElementById('resCodStore').textContent = r.destination || '';
@@ -1517,6 +1557,7 @@
         const shipping = document.querySelector('input[name="shipping"]:checked').value;
         const destination = shipping === '711' ? document.getElementById('inputStore').value.trim() : document.getElementById('inputAddress').value.trim();
         const note = document.getElementById('inputNote').value.trim();
+        const freeCode = state.config.freeCodeEnabled ? (document.getElementById('inputFreeCode').value || '').trim() : '';
         const agree = document.getElementById('inputAgree').checked;
 
         if (!state.config.isOpen) return showFormError('目前結緣表單已暫停開放。');
@@ -1532,7 +1573,7 @@
           if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '送出中，請稍候...'; }
           showToast('正在送出結緣登記...');
           try {
-            const res = await apiPost({ action: 'claim', style: chosenStyle.id, name, phone, contact, shipping, destination, note });
+            const res = await apiPost({ action: 'claim', style: chosenStyle.id, name, phone, contact, shipping, destination, note, freeCode });
             if (!res || !res.ok) {
               showFormError((res && res.error) || '登記失敗，請稍後再試');
               return;
@@ -2249,6 +2290,8 @@
         const btn = document.getElementById('saveConfigBtn');
         const prevConfig = Object.assign({}, state.config);
         state.config.isOpen = document.getElementById('cfgOpen').checked;
+        state.config.freeCodeEnabled = document.getElementById('cfgFreeCodeEnabled').checked;
+        state.config.freeCodeList = document.getElementById('cfgFreeCodeList').value.trim();
         state.config.fee711 = Math.max(0, parseInt(document.getElementById('cfgFee711').value, 10) || 0);
         state.config.feePost = Math.max(0, parseInt(document.getElementById('cfgFeePost').value, 10) || 0);
         state.config.bank = document.getElementById('cfgBank').value.trim() || defaultState.config.bank;
