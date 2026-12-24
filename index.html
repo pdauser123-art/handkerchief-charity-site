@@ -186,7 +186,7 @@
     }
     .p-card:hover { box-shadow: 0 10px 28px rgba(37, 33, 29, 0.09); }
     .p-media { position: relative; aspect-ratio: 1 / 1; background: #F2EEE6; overflow: hidden; }
-    .p-media img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+    .p-media img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
 
     .p-top-badges {
       position: absolute; top: 12px; left: 12px; right: 12px; pointer-events: none;
@@ -2002,11 +2002,20 @@
             const img = new Image();
             img.onerror = reject;
             img.onload = () => {
-              const max = 640; let w = img.width, h = img.height;
+              const max = 1400; let w = img.width, h = img.height;
               if (w > max || h > max) { if (w >= h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
               const c = document.createElement('canvas'); c.width = w; c.height = h;
-              c.getContext('2d').drawImage(img, 0, 0, w, h);
-              resolve(c.toDataURL('image/webp', 0.72));
+              const ctx = c.getContext('2d');
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(img, 0, 0, w, h);
+              let out = c.toDataURL('image/webp', 0.86);
+              if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.86);
+              else if (out.length > 260000) {
+                out = c.toDataURL('image/webp', 0.80);
+                if (out.length > 260000) out = c.toDataURL('image/webp', 0.74);
+              }
+              resolve(out);
             };
             img.src = ev.target.result;
           };
