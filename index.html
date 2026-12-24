@@ -1340,7 +1340,16 @@
         }
         box.innerHTML = list.map(item => {
           const st = STATUS_LABEL[item.status] || STATUS_LABEL.pending;
-          const isCod = item.shipping === '711';
+          const isFree = Number(item.fee) === 0;
+          const isCod = !isFree && item.shipping === '711';
+          const shipLabel = item.shipping === '711'
+            ? (isFree ? '7-11 店到店（純取貨免運）' : '7-11 店到店（取貨付款）')
+            : (isFree ? '郵局掛號（專屬免運）' : '郵局掛號');
+          const payHtml = isFree
+            ? `付款方式：<strong style="color:var(--sage)">🎁 專屬免運（NT$0，免匯款免取貨付款${item.last5 ? '・' + escapeHtml(item.last5) : ''}）</strong>`
+            : (isCod
+              ? '付款方式：<strong style="color:var(--sage)">7-11 取貨付款（免對帳）</strong>'
+              : `匯款後五碼：<strong style="color:var(--seal)">${item.last5 ? escapeHtml(item.last5) : '尚未回報'}</strong>`);
           return `
             <div class="bank-box">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
@@ -1350,8 +1359,8 @@
               <div class="grid-2" style="font-size:13px;color:#554D45">
                 <div>款式：<strong>${escapeHtml(getStyleDisplayName(item))}</strong></div>
                 <div>聯絡方式：${escapeHtml(item.contact)}</div>
-                <div>寄送：${isCod ? '7-11 店到店（取貨付款）' : '郵局掛號'}（${escapeHtml(item.destination)}／NT$${item.fee}）</div>
-                <div>${isCod ? '付款方式：<strong style="color:var(--sage)">7-11 取貨付款（免對帳）</strong>' : `匯款後五碼：<strong style="color:var(--seal)">${item.last5 ? escapeHtml(item.last5) : '尚未回報'}</strong>`}</div>
+                <div>寄送：${shipLabel}（${escapeHtml(item.destination)}／NT$${item.fee}）</div>
+                <div>${payHtml}</div>
               </div>
               ${item.note ? `<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px">💬 ${escapeHtml(item.note)}</div>` : ''}
               <div class="bank-row">
@@ -1698,12 +1707,19 @@
         }
         box.classList.remove('hidden');
         if (!rec) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone)}」的登記紀錄。</div>`; return; }
-        const isCod = rec.shipping === '711' || rec.status === 'cod';
+        const isFree = Number(rec.fee) === 0;
+        const is711 = rec.shipping === '711';
+        const isCod = !isFree && (is711 || rec.status === 'cod');
         const st = (isCod && rec.status === 'pending') ? STATUS_LABEL.cod : (STATUS_LABEL[rec.status] || STATUS_LABEL.pending);
-        const canEditLast5 = !isCod && (rec.status === 'pending' || rec.status === 'reported');
-        const storeName = rec.store || (isCod ? rec.destination : '') || '';
-        const trackUrl = isCod ? 'https://eservice.7-11.com.tw/e-tracking/search.aspx' : 'https://postserv.post.gov.tw/pstmail/main_mail.html';
-        const trackLinkText = isCod ? '7-11 交貨便查件 ↗' : '郵局包裹查詢 ↗';
+        const canEditLast5 = !isFree && !isCod && (rec.status === 'pending' || rec.status === 'reported');
+        const storeName = rec.store || (is711 ? rec.destination : '') || '';
+        const trackUrl = is711 ? 'https://eservice.7-11.com.tw/e-tracking/search.aspx' : 'https://postserv.post.gov.tw/pstmail/main_mail.html';
+        const trackLinkText = is711 ? '7-11 交貨便查件 ↗' : '郵局包裹查詢 ↗';
+        const payRow = isFree
+          ? `<div>付款方式：<strong style="color:var(--sage)">🎁 已享專屬免運（NT$0，免匯款、免取貨付款）</strong></div>`
+          : (isCod
+            ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（NT$${rec.fee}，免事先匯款）</strong></div>`
+            : `<div>應付運費：<strong style="color:var(--seal)">NT$${rec.fee}</strong></div>`);
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <strong>${escapeHtml(rec.code)}・${escapeHtml(maskName(rec.name))}</strong>
@@ -1711,11 +1727,8 @@
           </div>
           <div style="font-size:13px;color:#554D45;display:flex;flex-direction:column;gap:4px">
             <div>款式：${escapeHtml(getStyleDisplayName(rec))}</div>
-            ${isCod
-              ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（NT$${rec.fee}，免事先匯款）</strong></div>`
-              : `<div>應付運費：<strong style="color:var(--seal)">NT$${rec.fee}</strong></div>`
-            }
-            ${isCod && storeName ? `<div>取件門市：<strong>${escapeHtml(storeName)}</strong></div>` : ''}
+            ${payRow}
+            ${is711 && storeName ? `<div>取件門市：<strong>${escapeHtml(storeName)}</strong></div>` : ''}
             ${canEditLast5 ? `
               <div>匯款銀行：<strong>${escapeHtml(state.config.bank)}</strong>（戶名：${escapeHtml(state.config.holder)}）</div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -1723,7 +1736,7 @@
                 <button type="button" id="lookupCopyAccBtn" class="mini-btn sage">一鍵複製帳號</button>
               </div>
             ` : ''}
-            ${!isCod && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
+            ${!isFree && !isCod && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
             ${rec.tracking ? `
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px">
                 <span>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></span>
@@ -2386,7 +2399,16 @@
         const list = getFilteredClaims();
         if (!list.length) return showToast('目前篩選結果尚無名單可匯出');
         const headers = ['結緣編號','狀態','款式','收件人','手機','聯絡方式','寄送方式','門市或地址','運費','匯款後五碼／付款方式','寄件單號','留言','登記時間'];
-        const rows = list.map(c => [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),c.name,"'"+c.phone,c.contact,c.shipping==='711'?'7-11店到店(取貨付款)':'郵局掛號',c.destination,c.fee,c.shipping==='711'?'取貨付款':(c.last5?"'"+c.last5:''),c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+        const rows = list.map(c => {
+          const isFree = Number(c.fee) === 0;
+          const shipTxt = c.shipping === '711'
+            ? (isFree ? '7-11店到店(專屬免運・純取貨)' : '7-11店到店(取貨付款)')
+            : (isFree ? '郵局掛號(專屬免運)' : '郵局掛號');
+          const payTxt = isFree
+            ? (c.last5 || '專屬免運')
+            : (c.shipping === '711' ? '取貨付款' : (c.last5 ? "'" + c.last5 : ''));
+          return [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),c.name,"'"+c.phone,c.contact,shipTxt,c.destination,c.fee,payTxt,c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
+        });
         const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '暖心小物公益結緣寄件名單.csv';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
