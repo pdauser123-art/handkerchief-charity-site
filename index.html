@@ -689,7 +689,10 @@
         <p style="font-size:13px;color:var(--ink-sub);margin-top:4px">請輸入主揪管理密碼以檢視與對帳</p>
       </div>
       <form id="adminLoginForm" style="display:flex;flex-direction:column;gap:12px">
-        <input id="adminPwdInput" class="input" style="text-align:center;letter-spacing:0.2em;font-size:18px" type="password" placeholder="請輸入管理密碼" />
+        <div style="position:relative">
+          <input id="adminPwdInput" class="input" style="text-align:center;letter-spacing:0.2em;font-size:18px;padding-right:42px" type="password" placeholder="請輸入管理密碼" />
+          <button type="button" id="toggleAdminPwdBtn" aria-label="顯示或隱藏密碼" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:4px 6px;font-size:16px;color:var(--ink-sub)">👁</button>
+        </div>
         <p id="adminLoginErr" class="hidden" style="font-size:13px;color:var(--seal);font-weight:600">密碼不正確，請重新輸入</p>
         <button type="submit" id="adminLoginSubmitBtn" class="submit-btn" style="padding:12px">進入後台</button>
       </form>
@@ -702,16 +705,28 @@
           <p class="sec-sub">管理暖心小物款式、運費與銀行帳號、核對名單與匯出 CSV</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="adminRefreshBtn" class="btn-secondary" style="padding:9px 14px;font-size:13px">🔄 重新整理</button>
           <button type="button" id="exportCsvBtn" class="btn-primary" style="padding:9px 18px;font-size:13px">⬇ 匯出 CSV 寄件單</button>
           <button type="button" id="adminLogoutBtn" class="btn-secondary" style="padding:9px 16px;font-size:13px">登出</button>
         </div>
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">上架款式</div><div id="statStyles" class="kpi-val">6</div></div>
+        <div class="kpi-card"><div class="kpi-label">上架款式</div><div id="statStyles" class="kpi-val">--</div></div>
         <div class="kpi-card"><div class="kpi-label">有效已登記</div><div id="statClaimed" class="kpi-val" style="color:var(--sage)">0</div></div>
-        <div class="kpi-card"><div class="kpi-label">目前剩餘總數</div><div id="statRemain" class="kpi-val" style="color:var(--seal)">75</div></div>
+        <div class="kpi-card"><div class="kpi-label">目前剩餘總數</div><div id="statRemain" class="kpi-val" style="color:var(--seal)">--</div></div>
         <div class="kpi-card"><div class="kpi-label">已完成寄出</div><div id="statShipped" class="kpi-val" style="color:var(--sage-dark)">0</div></div>
+      </div>
+
+      <div class="grid-2-always" style="margin-top:-12px">
+        <button type="button" id="quickFilterReportedBtn" class="kpi-card" style="text-align:left;display:flex;justify-content:space-between;align-items:center;border-color:rgba(178,106,0,0.25);background:#FFFBF4">
+          <span style="font-size:13px;font-weight:700;color:#B26A00">待對帳（已回報後五碼）</span>
+          <strong id="statNeedCheck" style="font-size:20px;color:#B26A00">0</strong>
+        </button>
+        <button type="button" id="quickFilterShipBtn" class="kpi-card" style="text-align:left;display:flex;justify-content:space-between;align-items:center;border-color:rgba(79,109,86,0.28);background:var(--sage-tint)">
+          <span style="font-size:13px;font-weight:700;color:var(--sage-dark)">待寄出（含 7-11 取貨付款）</span>
+          <strong id="statNeedShip" style="font-size:20px;color:var(--sage-dark)">0</strong>
+        </button>
       </div>
 
       
@@ -1075,16 +1090,17 @@
         toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
       }
 
-      function copyText(text) {
+      function copyText(text, msg) {
+        const doneMsg = msg || '已複製匯款帳號';
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => showToast('已複製匯款帳號')).catch(() => fallbackCopy(text));
-        } else { fallbackCopy(text); }
+          navigator.clipboard.writeText(text).then(() => showToast(doneMsg)).catch(() => fallbackCopy(text, doneMsg));
+        } else { fallbackCopy(text, doneMsg); }
       }
-      function fallbackCopy(text) {
+      function fallbackCopy(text, doneMsg) {
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); showToast('已複製匯款帳號'); } catch (e) {}
+        try { document.execCommand('copy'); showToast(doneMsg || '已複製'); } catch (e) {}
         document.body.removeChild(ta);
       }
 
@@ -1185,7 +1201,7 @@
                   ${s.description ? `<p class="p-desc">${escapeHtml(s.description)}</p>` : ''}
                 </div>
                 <button type="button" class="p-pick-btn" data-pick="${escapeHtml(s.id)}" ${disabled ? 'disabled' : ''}>
-                  ${rem > 0 ? '選擇此款結緣' : '此款已結緣完畢'}
+                  ${!state.config.isOpen ? '暫停開放登記' : (rem > 0 ? '選擇此款結緣' : '此款已結緣完畢')}
                 </button>
               </div>
             </article>
@@ -1219,7 +1235,16 @@
         }).join('');
 
         const successVisible = !document.getElementById('successCard').classList.contains('hidden');
-        const isClosed = !state.config.isOpen || totals.totalRemain <= 0 || totals.activeStyles.length === 0;
+        const isPaused = !state.config.isOpen;
+        const isSoldOut = totals.totalRemain <= 0 || totals.activeStyles.length === 0;
+        const isClosed = isPaused || isSoldOut;
+        if (isPaused) {
+          document.getElementById('closedTitle').textContent = '結緣登記暫停開放中，敬請期待';
+          document.getElementById('closedDesc').textContent = '主揪目前正在整理名額或準備中，稍後將重新開放登記。若已經登記過的家人，仍可點擊上方按鈕查詢進度。';
+        } else {
+          document.getElementById('closedTitle').textContent = '本次結緣已圓滿額滿，感恩各位家人';
+          document.getElementById('closedDesc').textContent = '感謝大家的共鳴與喜愛，目前手巾已全數登記完畢。若已經登記過的家人，仍可點擊上方按鈕查詢進度或補填匯款後五碼。';
+        }
         if (!successVisible) {
           document.getElementById('closedBanner').classList.toggle('hidden', !isClosed);
           document.getElementById('claimForm').classList.toggle('hidden', isClosed);
@@ -1232,8 +1257,14 @@
         document.getElementById('statClaimed').textContent = totals.totalUsed;
         document.getElementById('statRemain').textContent = totals.totalRemain;
         document.getElementById('statShipped').textContent = state.claims.filter(c => c.status === 'shipped').length;
+        const needCheck = state.claims.filter(c => c.status === 'reported').length;
+        const needShip = state.claims.filter(c => c.status === 'paid' || c.status === 'cod').length;
+        const elCheck = document.getElementById('statNeedCheck');
+        const elShip = document.getElementById('statNeedShip');
+        if (elCheck) elCheck.textContent = needCheck;
+        if (elShip) elShip.textContent = needShip;
 
-        document.getElementById('adminStylesContainer').innerHTML = state.styles.map(s => {
+        document.getElementById('adminStylesContainer').innerHTML = state.styles.map((s, idx) => {
           const used = getStyleUsed(s.id), rem = getStyleRemain(s);
           return `
             <div class="admin-style-card">
@@ -1248,6 +1279,8 @@
                 <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:2px">
                   <button type="button" class="mini-btn" data-edit-style="${escapeHtml(s.id)}">編輯</button>
                   <button type="button" class="mini-btn sage" data-toggle-style="${escapeHtml(s.id)}">${s.active ? '隱藏' : '上架'}</button>
+                  <button type="button" class="mini-btn" data-move-style-prev="${idx}" ${idx === 0 ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''} title="往前移">←</button>
+                  <button type="button" class="mini-btn" data-move-style-next="${idx}" ${idx === state.styles.length - 1 ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''} title="往後移">→</button>
                   <button type="button" class="mini-btn danger" data-delete-style="${escapeHtml(s.id)}">刪除</button>
                 </div>
               </div>
@@ -1406,6 +1439,22 @@
         }
       });
 
+      let lbTouchStartX = 0;
+      const lbModal = document.getElementById('lightboxModal');
+      lbModal.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) lbTouchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      lbModal.addEventListener('touchend', (e) => {
+        if (lightboxItems.length <= 1 || !e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - lbTouchStartX;
+        if (Math.abs(dx) > 45) {
+          lightboxIdx = dx > 0
+            ? (lightboxIdx - 1 + lightboxItems.length) % lightboxItems.length
+            : (lightboxIdx + 1) % lightboxItems.length;
+          updateLightboxView();
+        }
+      }, { passive: true });
+
       document.getElementById('lightboxPrevBtn').addEventListener('click', () => { lightboxIdx = (lightboxIdx - 1 + lightboxItems.length) % lightboxItems.length; updateLightboxView(); });
       document.getElementById('lightboxNextBtn').addEventListener('click', () => { lightboxIdx = (lightboxIdx + 1) % lightboxItems.length; updateLightboxView(); });
       document.getElementById('closeLightboxBtn').addEventListener('click', () => document.getElementById('lightboxModal').classList.add('hidden'));
@@ -1426,6 +1475,7 @@
       function showFormError(msg) {
         const b = document.getElementById('formError');
         b.textContent = msg; b.classList.remove('hidden');
+        b.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
       function showSuccessCard(r) {
@@ -1610,6 +1660,9 @@
         const isCod = rec.shipping === '711' || rec.status === 'cod';
         const st = (isCod && rec.status === 'pending') ? STATUS_LABEL.cod : (STATUS_LABEL[rec.status] || STATUS_LABEL.pending);
         const canEditLast5 = !isCod && (rec.status === 'pending' || rec.status === 'reported');
+        const storeName = rec.store || (isCod ? rec.destination : '') || '';
+        const trackUrl = isCod ? 'https://eservice.7-11.com.tw/e-tracking/search.aspx' : 'https://postserv.post.gov.tw/pstmail/main_mail.html';
+        const trackLinkText = isCod ? '7-11 交貨便查件 ↗' : '郵局包裹查詢 ↗';
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <strong>${escapeHtml(rec.code)}・${escapeHtml(maskName(rec.name))}</strong>
@@ -1621,6 +1674,7 @@
               ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（NT$${rec.fee}，免事先匯款）</strong></div>`
               : `<div>應付運費：<strong style="color:var(--seal)">NT$${rec.fee}</strong></div>`
             }
+            ${isCod && storeName ? `<div>取件門市：<strong>${escapeHtml(storeName)}</strong></div>` : ''}
             ${canEditLast5 ? `
               <div>匯款銀行：<strong>${escapeHtml(state.config.bank)}</strong>（戶名：${escapeHtml(state.config.holder)}）</div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -1629,7 +1683,15 @@
               </div>
             ` : ''}
             ${!isCod && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
-            ${rec.tracking ? `<div>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></div>` : ''}
+            ${rec.tracking ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px">
+                <span>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></span>
+                <span style="display:inline-flex;gap:6px;align-items:center">
+                  <button type="button" id="lookupCopyTrackBtn" class="mini-btn sage">複製單號</button>
+                  <a href="${trackUrl}" target="_blank" rel="noopener noreferrer" class="mini-btn" style="text-decoration:none">${trackLinkText}</a>
+                </span>
+              </div>
+            ` : ''}
           </div>
           ${canEditLast5 ? `
             <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--line)">
@@ -1639,7 +1701,9 @@
           ` : ''}
         `;
         const copyAccBtn = document.getElementById('lookupCopyAccBtn');
-        if (copyAccBtn) copyAccBtn.addEventListener('click', () => copyText(state.config.account));
+        if (copyAccBtn) copyAccBtn.addEventListener('click', () => copyText(state.config.account, '已複製匯款帳號'));
+        const copyTrackBtn = document.getElementById('lookupCopyTrackBtn');
+        if (copyTrackBtn) copyTrackBtn.addEventListener('click', () => copyText(rec.tracking, '已複製寄件單號'));
         const saveBtn = document.getElementById('lookupSaveLast5Btn');
         if (saveBtn) saveBtn.addEventListener('click', async () => {
           const val = document.getElementById('lookupLast5Input').value.replace(/\D/g, '');
@@ -2014,6 +2078,12 @@
         const description = document.getElementById('stDesc').value.trim();
         const active = document.getElementById('stActive').checked;
         if (!label || !title) { err.textContent = '請填寫款式標籤與名稱'; err.classList.remove('hidden'); return; }
+        const pendingUrlInp = document.getElementById('stImageUrl');
+        const pendingUrl = pendingUrlInp ? pendingUrlInp.value.trim() : '';
+        if (pendingUrl && /^(https?:\/\/|\.\/images\/|\/images\/)/i.test(pendingUrl) && editingGallery.length < 6) {
+          editingGallery.push({ src: pendingUrl, caption: '' });
+          pendingUrlInp.value = '';
+        }
         const targetId = editId || ('style_' + Date.now());
         const image = serializeEditingGallery(targetId);
         if (image.length > 750000) {
@@ -2040,6 +2110,32 @@
 
       document.getElementById('adminStylesContainer').addEventListener('click', async (e) => {
         const eb = e.target.closest('[data-edit-style]'); if (eb) { openStyleModal(getStyleById(eb.dataset.editStyle)); return; }
+        const mp = e.target.closest('[data-move-style-prev]');
+        if (mp) {
+          const idx = Number(mp.dataset.moveStylePrev);
+          if (idx > 0) {
+            const prevStyles = JSON.parse(JSON.stringify(state.styles));
+            [state.styles[idx - 1], state.styles[idx]] = [state.styles[idx], state.styles[idx - 1]];
+            const ok = await saveAdminStylesToCloud();
+            if (!ok) { state.styles = prevStyles; return; }
+            saveState(); renderAdmin(); renderPublic();
+            showToast('已更新款式排序');
+          }
+          return;
+        }
+        const mn = e.target.closest('[data-move-style-next]');
+        if (mn) {
+          const idx = Number(mn.dataset.moveStyleNext);
+          if (idx < state.styles.length - 1) {
+            const prevStyles = JSON.parse(JSON.stringify(state.styles));
+            [state.styles[idx + 1], state.styles[idx]] = [state.styles[idx], state.styles[idx + 1]];
+            const ok = await saveAdminStylesToCloud();
+            if (!ok) { state.styles = prevStyles; return; }
+            saveState(); renderAdmin(); renderPublic();
+            showToast('已更新款式排序');
+          }
+          return;
+        }
         const tb = e.target.closest('[data-toggle-style]');
         if (tb) {
           const st = getStyleById(tb.dataset.toggleStyle);
@@ -2059,6 +2155,49 @@
           document.getElementById('confirmDeleteDesc').textContent = `確定要永久刪除「${st.label}：${st.title}」嗎？`;
           document.getElementById('confirmDeleteModal').classList.remove('hidden');
         }
+      });
+
+      document.getElementById('toggleAdminPwdBtn').addEventListener('click', () => {
+        const inp = document.getElementById('adminPwdInput');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('adminRefreshBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('adminRefreshBtn');
+        if (!getApiUrl() || !currentAdminPwd) {
+          renderAdmin(); renderPublic();
+          return showToast('已重新整理本機資料');
+        }
+        btn.disabled = true;
+        btn.textContent = '同步中...';
+        try {
+          const res = await apiPost({ action: 'admin_load', password: currentAdminPwd });
+          if (res && res.ok) {
+            state.config = Object.assign({}, state.config, res.config || {});
+            if (Array.isArray(res.styles) && res.styles.length) state.styles = res.styles;
+            state.claims = Array.isArray(res.claims) ? res.claims : [];
+            saveState(); renderAdmin(); renderPublic();
+            showToast('已同步最新雲端名單與庫存');
+          } else {
+            showToast((res && res.error) || '同步失敗，請稍後再試');
+          }
+        } catch (err) {
+          showToast('網路連線異常，同步失敗');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔄 重新整理';
+        }
+      });
+
+      document.getElementById('quickFilterReportedBtn').addEventListener('click', () => {
+        currentFilter = 'reported';
+        renderAdmin();
+        document.getElementById('statusFilterBar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      document.getElementById('quickFilterShipBtn').addEventListener('click', () => {
+        currentFilter = 'paid';
+        renderAdmin();
+        document.getElementById('statusFilterBar').scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
       document.getElementById('cancelDeleteBtn').addEventListener('click', () => { pendingDeleteTarget = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); });
       document.getElementById('doDeleteStyleBtn').addEventListener('click', async () => {
