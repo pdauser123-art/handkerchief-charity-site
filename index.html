@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>一念回歸・暖心小物純公益結緣</title>
+  <meta name="description" content="把溫柔與提醒安住在日常裡。本活動為純公益免費結緣（非賣品），不收商品費用，僅自付實際運費，數量有限、送完為止。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="一念回歸・暖心小物純公益結緣" />
+  <meta property="og:description" content="純公益免費結緣・非賣品・僅自付實際運費（支援 7-11 取貨付款／郵局掛號），數量有限、送完為止。" />
+  <meta property="og:image" content="https://handkerchief-charity.pdauser123.workers.dev/images/styleA-1.webp?v=2" />
+  <meta property="og:url" content="https://handkerchief-charity.pdauser123.workers.dev/" />
   <link rel="icon" type="image/webp" href="./images/logo.webp?v=1" />
   <link rel="apple-touch-icon" href="./images/logo.webp?v=1" />
   <style>
@@ -1276,7 +1282,7 @@
           document.getElementById('closedDesc').textContent = '主揪目前正在整理名額或準備中，稍後將重新開放登記。若已經登記過的家人，仍可點擊上方按鈕查詢進度。';
         } else {
           document.getElementById('closedTitle').textContent = '本次結緣已圓滿額滿，感恩各位家人';
-          document.getElementById('closedDesc').textContent = '感謝大家的共鳴與喜愛，目前手巾已全數登記完畢。若已經登記過的家人，仍可點擊上方按鈕查詢進度或補填匯款後五碼。';
+          document.getElementById('closedDesc').textContent = '感謝大家的共鳴與喜愛，目前暖心小物已全數登記完畢。若已經登記過的家人，仍可點擊上方按鈕查詢進度或補填匯款後五碼。';
         }
         if (!successVisible) {
           document.getElementById('closedBanner').classList.toggle('hidden', !isClosed);
@@ -1464,6 +1470,7 @@
           document.getElementById('lightboxTitle').textContent = `${st.label}・${st.title}`;
           updateLightboxView();
           document.getElementById('lightboxModal').classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
           return;
         }
         const pick = e.target.closest('[data-pick]');
@@ -1483,6 +1490,11 @@
         }
       });
 
+      function closeLightbox() {
+        document.getElementById('lightboxModal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
       let lbTouchStartX = 0;
       const lbModal = document.getElementById('lightboxModal');
       lbModal.addEventListener('touchstart', (e) => {
@@ -1501,11 +1513,11 @@
 
       document.getElementById('lightboxPrevBtn').addEventListener('click', () => { lightboxIdx = (lightboxIdx - 1 + lightboxItems.length) % lightboxItems.length; updateLightboxView(); });
       document.getElementById('lightboxNextBtn').addEventListener('click', () => { lightboxIdx = (lightboxIdx + 1) % lightboxItems.length; updateLightboxView(); });
-      document.getElementById('closeLightboxBtn').addEventListener('click', () => document.getElementById('lightboxModal').classList.add('hidden'));
-      document.getElementById('lightboxModal').addEventListener('click', (e) => { if (e.target.id === 'lightboxModal') document.getElementById('lightboxModal').classList.add('hidden'); });
+      document.getElementById('closeLightboxBtn').addEventListener('click', closeLightbox);
+      document.getElementById('lightboxModal').addEventListener('click', (e) => { if (e.target.id === 'lightboxModal') closeLightbox(); });
       document.addEventListener('keydown', (e) => {
         if (document.getElementById('lightboxModal').classList.contains('hidden')) return;
-        if (e.key === 'Escape') document.getElementById('lightboxModal').classList.add('hidden');
+        if (e.key === 'Escape') closeLightbox();
         if (e.key === 'ArrowLeft' && lightboxItems.length > 1) { lightboxIdx = (lightboxIdx - 1 + lightboxItems.length) % lightboxItems.length; updateLightboxView(); }
         if (e.key === 'ArrowRight' && lightboxItems.length > 1) { lightboxIdx = (lightboxIdx + 1) % lightboxItems.length; updateLightboxView(); }
       });
