@@ -545,6 +545,7 @@
         <div>
           <h2 class="sec-title serif">結緣登記表單</h2>
           <p class="sec-sub">送出保留名額後，畫面將顯示專屬結緣編號與運費支付方式</p>
+          <p class="hint" style="margin-top:4px;color:var(--sage-dark)">※ 若因親友分享、讀書會或代長輩索取需較多數量，歡迎私訊主揪協助安排 🙏</p>
         </div>
         <span class="badge-sage">每人限 1 份</span>
       </div>
@@ -826,16 +827,22 @@
       </div>
 
       <div class="card form-card">
-        <div class="form-head" style="flex-wrap:wrap">
-          <h3 style="font-size:17px;font-weight:700">索取名單</h3>
-          <div id="statusFilterBar" class="chip-row">
-            <button type="button" data-filter="all" class="filter-btn chip active">全部</button>
-            <button type="button" data-filter="pending" class="filter-btn chip">待匯款</button>
-            <button type="button" data-filter="reported" class="filter-btn chip">已回報待對帳</button>
-            <button type="button" data-filter="paid" class="filter-btn chip">待寄出（含取貨付款）</button>
-            <button type="button" data-filter="shipped" class="filter-btn chip">已寄出</button>
-            <button type="button" data-filter="cancelled" class="filter-btn chip">已釋放名額</button>
+        <div class="form-head" style="flex-wrap:wrap;align-items:center">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3 style="font-size:17px;font-weight:700">索取名單</h3>
+            <span id="statDonationBadge" class="status-pill st-reported hidden">💛 隨喜護持累計 NT$0</span>
           </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button type="button" id="openAdminClaimBtn" class="btn-primary" style="padding:7px 14px;font-size:12.5px">＋ 親友多份代登</button>
+          </div>
+        </div>
+        <div id="statusFilterBar" class="chip-row" style="margin-top:-10px;margin-bottom:14px">
+          <button type="button" data-filter="all" class="filter-btn chip active">全部</button>
+          <button type="button" data-filter="pending" class="filter-btn chip">待匯款</button>
+          <button type="button" data-filter="reported" class="filter-btn chip">已回報待對帳</button>
+          <button type="button" data-filter="paid" class="filter-btn chip">待寄出（含取貨付款）</button>
+          <button type="button" data-filter="shipped" class="filter-btn chip">已寄出</button>
+          <button type="button" data-filter="cancelled" class="filter-btn chip">已釋放名額</button>
         </div>
         <div style="margin-bottom:14px">
           <input id="adminSearchInput" class="input" type="search" placeholder="搜尋結緣編號、姓名、手機、後五碼或聯絡方式..." style="padding:9px 14px;font-size:14px" />
@@ -930,6 +937,86 @@
         <button type="button" id="cancelDeleteBtn" class="btn-secondary" style="padding:8px 16px;font-size:13.5px">取消</button>
         <button type="button" id="doDeleteStyleBtn" class="btn-primary" style="background:var(--seal);padding:8px 18px;font-size:13.5px">確定刪除</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：主揪代登（親友多份／隨喜護持） -->
+  <div id="adminClaimModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:540px">
+      <div class="modal-head">
+        <div>
+          <h3 class="serif" style="font-size:19px">親友多份代登</h3>
+          <p class="hint" style="margin-top:2px">支援多款混搭與自訂份數，自動扣除庫存並納入寄件單</p>
+        </div>
+        <button type="button" id="closeAdminClaimBtn" class="close-btn">✕</button>
+      </div>
+      <form id="adminClaimForm" style="display:flex;flex-direction:column;gap:14px" novalidate>
+        <div class="bank-box" style="gap:8px;padding:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;font-weight:700">1. 選擇款式與份數 <span class="req">*</span></span>
+            <span id="acTotalQtyBadge" class="status-pill st-paid">已選 0 份</span>
+          </div>
+          <div id="acItemsList" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field"><label for="acName">收件人姓名 <span class="req">*</span></label><input id="acName" class="input" type="text" placeholder="真實姓名" /></div>
+          <div class="field"><label for="acPhone">手機號碼 <span class="req">*</span></label><input id="acPhone" class="input" type="tel" inputmode="numeric" placeholder="0912345678" /></div>
+        </div>
+        <div class="field"><label for="acContact">聯絡方式（LINE 或備註，選填）</label><input id="acContact" class="input" type="text" placeholder="留空將自動填「主揪親友」" /></div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="acShipping">寄送方式</label>
+            <select id="acShipping" class="input">
+              <option value="711">7-11 店到店</option>
+              <option value="post">郵局掛號</option>
+              <option value="pickup">面交／親送</option>
+            </select>
+          </div>
+          <div class="field"><label for="acFee">運費 (NT$)</label><input id="acFee" class="input" type="number" min="0" value="60" /></div>
+        </div>
+        <div class="field" id="acDestField">
+          <label for="acDest" id="acDestLabel">7-11 門市名稱或店號 <span class="req">*</span></label>
+          <input id="acDest" class="input" type="text" placeholder="例如：林邊門市（或 6 碼店號）" />
+        </div>
+
+        <div class="bank-box" style="gap:10px;padding:14px;background:#FFFDF8;border-color:rgba(178,106,0,0.22)">
+          <div style="font-size:13.5px;font-weight:700;color:#8A5200">💛 親友隨喜護持（僅限此通道顯示・選填）</div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="acDonation">隨喜護持金額 (NT$)</label>
+              <input id="acDonation" class="input" style="background:#fff" type="number" min="0" step="100" placeholder="0（選填）" />
+            </div>
+            <div class="field">
+              <label for="acLast5">匯款後五碼（選填）</label>
+              <input id="acLast5" class="input" style="background:#fff" type="text" maxlength="20" placeholder="若已匯款可先填" />
+            </div>
+          </div>
+          <span class="hint">若朋友有隨喜護持製作費可記於此；送出後朋友亦可用手機號碼於「查進度」查看匯款帳號並補填後五碼。</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="acStatus">初始狀態</label>
+            <select id="acStatus" class="input">
+              <option value="auto">自動判斷（建議）</option>
+              <option value="pending">待匯款</option>
+              <option value="reported">已回報後五碼</option>
+              <option value="cod">取貨付款待寄出</option>
+              <option value="paid">已對帳待寄出</option>
+              <option value="shipped">已寄出</option>
+            </select>
+          </div>
+          <div class="field"><label for="acNote">備註（選填）</label><input id="acNote" class="input" type="text" placeholder="例如：讀書會親友團領" /></div>
+        </div>
+
+        <p id="acFormErr" class="hidden" style="font-size:13px;color:var(--seal);font-weight:600"></p>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" id="cancelAdminClaimBtn" class="btn-secondary" style="padding:8px 16px;font-size:13.5px">取消</button>
+          <button type="submit" id="submitAdminClaimBtn" class="btn-primary" style="padding:8px 18px;font-size:13.5px">確認代登並扣庫存</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1169,7 +1256,28 @@
       }
       function getStyleCoverSrc(s) { return getStyleGallery(s)[0].src; }
       function getStyleById(id) { return state.styles.find(s => s.id === id) || null; }
-      function getStyleUsed(id) { if (remoteUsedByStyle && !adminAuthed) return Number(remoteUsedByStyle[id] || 0); return state.claims.filter(c => c.style === id && c.status !== 'cancelled').length; }
+      function parseClaimItems(c) {
+        if (!c) return [];
+        const raw = String(c.items || '').trim();
+        if (raw.startsWith('[')) {
+          try {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr) && arr.length) return arr;
+          } catch (e) {}
+        }
+        return c.style ? [{ style: c.style, qty: Math.max(1, Number(c.quantity) || 1) }] : [];
+      }
+      function getStyleUsed(id) {
+        if (remoteUsedByStyle && !adminAuthed) return Number(remoteUsedByStyle[id] || 0);
+        let sum = 0;
+        state.claims.forEach(c => {
+          if (c.status === 'cancelled') return;
+          parseClaimItems(c).forEach(it => {
+            if (it.style === id) sum += Math.max(0, Number(it.qty) || 0);
+          });
+        });
+        return sum;
+      }
       function getStyleRemain(s) { return Math.max(0, (Number(s.stock) || 0) - getStyleUsed(s.id)); }
       function getTotals() {
         const activeStyles = state.styles.filter(s => s.active);
@@ -1179,10 +1287,15 @@
           totalMax += max;
           totalRemain += Math.max(0, max - getStyleUsed(s.id));
         });
-        const totalUsed = state.claims.filter(c => c.status !== 'cancelled').length;
+        const totalUsed = state.claims
+          .filter(c => c.status !== 'cancelled')
+          .reduce((sum, c) => sum + Math.max(1, Number(c.quantity) || 1), 0);
         return { activeStyles, totalMax, totalRemain, totalUsed };
       }
       function getStyleDisplayName(c) {
+        const items = parseClaimItems(c);
+        const totalQty = Math.max(1, Number(c.quantity) || 1);
+        if (items.length > 1 || totalQty > 1) return c.styleName || items.map(it => `${it.label || it.style} × ${it.qty}`).join('、');
         const st = getStyleById(c.style);
         return st ? `${st.label}：${st.title}` : (c.styleName || c.style);
       }
@@ -1298,10 +1411,18 @@
         document.getElementById('statShipped').textContent = state.claims.filter(c => c.status === 'shipped').length;
         const needCheck = state.claims.filter(c => c.status === 'reported').length;
         const needShip = state.claims.filter(c => c.status === 'paid' || c.status === 'cod').length;
+        const totalDonation = state.claims
+          .filter(c => c.status !== 'cancelled')
+          .reduce((sum, c) => sum + (Number(c.donation) || 0), 0);
         const elCheck = document.getElementById('statNeedCheck');
         const elShip = document.getElementById('statNeedShip');
+        const elDon = document.getElementById('statDonationBadge');
         if (elCheck) elCheck.textContent = needCheck;
         if (elShip) elShip.textContent = needShip;
+        if (elDon) {
+          elDon.textContent = `💛 隨喜護持累計 NT$${totalDonation.toLocaleString()}`;
+          elDon.classList.toggle('hidden', totalDonation <= 0);
+        }
 
         document.getElementById('adminStylesContainer').innerHTML = state.styles.map((s, idx) => {
           const used = getStyleUsed(s.id), rem = getStyleRemain(s);
@@ -1346,26 +1467,34 @@
         }
         box.innerHTML = list.map(item => {
           const st = STATUS_LABEL[item.status] || STATUS_LABEL.pending;
-          const isFree = Number(item.fee) === 0;
+          const feeNum = Number(item.fee) || 0;
+          const donNum = Number(item.donation) || 0;
+          const qtyNum = Math.max(1, Number(item.quantity) || 1);
+          const isFree = feeNum === 0;
+          const isPickup = item.shipping === 'pickup';
           const isCod = !isFree && item.shipping === '711';
-          const shipLabel = item.shipping === '711'
-            ? (isFree ? '7-11 店到店（純取貨免運）' : '7-11 店到店（取貨付款）')
-            : (isFree ? '郵局掛號（專屬免運）' : '郵局掛號');
-          const payHtml = isFree
-            ? `付款方式：<strong style="color:var(--sage)">🎁 專屬免運（NT$0，免匯款免取貨付款${item.last5 ? '・' + escapeHtml(item.last5) : ''}）</strong>`
-            : (isCod
-              ? '付款方式：<strong style="color:var(--sage)">7-11 取貨付款（免對帳）</strong>'
-              : `匯款後五碼：<strong style="color:var(--seal)">${item.last5 ? escapeHtml(item.last5) : '尚未回報'}</strong>`);
+          const shipLabel = isPickup
+            ? '面交／親送'
+            : (item.shipping === '711'
+              ? (isFree ? '7-11 店到店（純取貨免運）' : '7-11 店到店（取貨付款）')
+              : (isFree ? '郵局掛號（專屬免運）' : '郵局掛號'));
+          const payHtml = donNum > 0
+            ? `💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${item.last5 ? `（後五碼：<strong style="color:var(--seal)">${escapeHtml(item.last5)}</strong>）` : '（尚未回報後五碼）'}`
+            : (isFree
+              ? `付款方式：<strong style="color:var(--sage)">🎁 ${isPickup ? '面交免運' : '專屬免運'}（NT$0${item.last5 ? '・' + escapeHtml(item.last5) : ''}）</strong>`
+              : (isCod
+                ? '付款方式：<strong style="color:var(--sage)">7-11 取貨付款（免對帳）</strong>'
+                : `匯款後五碼：<strong style="color:var(--seal)">${item.last5 ? escapeHtml(item.last5) : '尚未回報'}</strong>`));
           return `
             <div class="bank-box">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-                <div><strong>${escapeHtml(item.code)}</strong>・<strong>${escapeHtml(item.name)}</strong> <span style="color:var(--ink-sub)">${escapeHtml(item.phone)}</span></div>
+                <div><strong>${escapeHtml(item.code)}</strong>・<strong>${escapeHtml(item.name)}</strong> <span style="color:var(--ink-sub)">${escapeHtml(item.phone)}</span>${qtyNum > 1 ? ` <span class="status-pill st-paid" style="margin-left:4px">共 ${qtyNum} 份</span>` : ''}</div>
                 <span class="status-pill ${st.cls}">${st.text}</span>
               </div>
               <div class="grid-2" style="font-size:13px;color:#554D45">
                 <div>款式：<strong>${escapeHtml(getStyleDisplayName(item))}</strong></div>
                 <div>聯絡方式：${escapeHtml(item.contact)}</div>
-                <div>寄送：${shipLabel}（${escapeHtml(item.destination)}／NT$${item.fee}）</div>
+                <div>寄送：${shipLabel}（${escapeHtml(item.destination)}／運費 NT$${feeNum}）</div>
                 <div>${payHtml}</div>
               </div>
               ${item.note ? `<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px">💬 ${escapeHtml(item.note)}</div>` : ''}
@@ -1719,19 +1848,27 @@
         }
         box.classList.remove('hidden');
         if (!rec) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone)}」的登記紀錄。</div>`; return; }
-        const isFree = Number(rec.fee) === 0;
+        const feeNum = Number(rec.fee) || 0;
+        const donNum = Number(rec.donation) || 0;
+        const isFree = feeNum === 0;
         const is711 = rec.shipping === '711';
+        const isPickup = rec.shipping === 'pickup';
         const isCod = !isFree && (is711 || rec.status === 'cod');
-        const st = (isCod && rec.status === 'pending') ? STATUS_LABEL.cod : (STATUS_LABEL[rec.status] || STATUS_LABEL.pending);
-        const canEditLast5 = !isFree && !isCod && (rec.status === 'pending' || rec.status === 'reported');
+        const st = (isCod && rec.status === 'pending' && donNum === 0) ? STATUS_LABEL.cod : (STATUS_LABEL[rec.status] || STATUS_LABEL.pending);
+        const canEditLast5 = ((!isFree && !isCod) || donNum > 0) && (rec.status === 'pending' || rec.status === 'reported');
         const storeName = rec.store || (is711 ? rec.destination : '') || '';
         const trackUrl = is711 ? 'https://eservice.7-11.com.tw/e-tracking/search.aspx' : 'https://postserv.post.gov.tw/pstmail/main_mail.html';
         const trackLinkText = is711 ? '7-11 交貨便查件 ↗' : '郵局包裹查詢 ↗';
-        const payRow = isFree
-          ? `<div>付款方式：<strong style="color:var(--sage)">🎁 已享專屬免運（NT$0，免匯款、免取貨付款）</strong></div>`
-          : (isCod
-            ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（NT$${rec.fee}，免事先匯款）</strong></div>`
-            : `<div>應付運費：<strong style="color:var(--seal)">NT$${rec.fee}</strong></div>`);
+        const payRow = isPickup
+          ? `<div>寄送方式：<strong style="color:var(--sage)">面交／親送（運費 NT$${feeNum}）</strong></div>`
+          : (isFree
+            ? `<div>付款方式：<strong style="color:var(--sage)">🎁 已享專屬免運（NT$0${donNum > 0 ? '' : '，免匯款、免取貨付款'}）</strong></div>`
+            : (isCod
+              ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（運費 NT$${feeNum}）</strong></div>`
+              : `<div>應付運費：<strong style="color:var(--seal)">NT$${feeNum}</strong></div>`));
+        const donRow = donNum > 0
+          ? `<div>💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${(!isFree && !isCod) ? `（含運費合計 <strong>NT$${(feeNum + donNum).toLocaleString()}</strong>）` : ''}</div>`
+          : '';
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <strong>${escapeHtml(rec.code)}・${escapeHtml(maskName(rec.name))}</strong>
@@ -1740,6 +1877,7 @@
           <div style="font-size:13px;color:#554D45;display:flex;flex-direction:column;gap:4px">
             <div>款式：${escapeHtml(getStyleDisplayName(rec))}</div>
             ${payRow}
+            ${donRow}
             ${is711 && storeName ? `<div>取件門市：<strong>${escapeHtml(storeName)}</strong></div>` : ''}
             ${canEditLast5 ? `
               <div>匯款銀行：<strong>${escapeHtml(state.config.bank)}</strong>（戶名：${escapeHtml(state.config.holder)}）</div>
@@ -1748,7 +1886,7 @@
                 <button type="button" id="lookupCopyAccBtn" class="mini-btn sage">一鍵複製帳號</button>
               </div>
             ` : ''}
-            ${!isFree && !isCod && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
+            ${((!isFree && !isCod) || donNum > 0) && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
             ${rec.tracking ? `
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px">
                 <span>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></span>
@@ -2407,19 +2545,175 @@
         }
       });
 
+      // 主揪代登（親友多份／隨喜護持）
+      let acQtys = {};
+      function renderAdminClaimItems() {
+        const listEl = document.getElementById('acItemsList');
+        let total = 0;
+        listEl.innerHTML = state.styles.map(s => {
+          const rem = getStyleRemain(s);
+          const q = Math.min(rem, Math.max(0, Number(acQtys[s.id]) || 0));
+          acQtys[s.id] = q;
+          total += q;
+          return `
+            <div style="display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:12px;background:#fff;border:1px solid var(--line)">
+              <img src="${escapeHtml(getStyleCoverSrc(s))}" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid var(--line)" />
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(s.label)}・${escapeHtml(s.title)}</div>
+                <div style="font-size:11px;color:var(--ink-sub)">剩餘 ${rem} 份${s.active ? '' : '（已隱藏）'}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                <button type="button" class="mini-btn" data-ac-dec="${escapeHtml(s.id)}" ${q <= 0 ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''}>－</button>
+                <strong style="min-width:20px;text-align:center;font-size:14px">${q}</strong>
+                <button type="button" class="mini-btn sage" data-ac-inc="${escapeHtml(s.id)}" ${q >= rem ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''}>＋</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('acTotalQtyBadge').textContent = `已選 ${total} 份`;
+      }
+
+      function syncAcShippingUi() {
+        const sh = document.getElementById('acShipping').value;
+        const feeInp = document.getElementById('acFee');
+        const destLbl = document.getElementById('acDestLabel');
+        const destInp = document.getElementById('acDest');
+        if (sh === '711') {
+          feeInp.value = state.config.fee711;
+          destLbl.innerHTML = '7-11 門市名稱或店號 <span class="req">*</span>';
+          destInp.placeholder = '例如：林邊門市（或 6 碼店號）';
+        } else if (sh === 'post') {
+          feeInp.value = state.config.feePost;
+          destLbl.innerHTML = '郵遞區號與完整收件地址 <span class="req">*</span>';
+          destInp.placeholder = '例如：927 屏東縣林邊鄉...';
+        } else {
+          feeInp.value = 0;
+          destLbl.textContent = '面交地點／備註（選填）';
+          destInp.placeholder = '留空將自動填「面交／親送」';
+        }
+      }
+
+      function openAdminClaimModal() {
+        acQtys = {};
+        document.getElementById('adminClaimForm').reset();
+        document.getElementById('acFormErr').classList.add('hidden');
+        document.getElementById('acShipping').value = '711';
+        syncAcShippingUi();
+        renderAdminClaimItems();
+        document.getElementById('adminClaimModal').classList.remove('hidden');
+      }
+
+      document.getElementById('openAdminClaimBtn').addEventListener('click', openAdminClaimModal);
+      document.getElementById('closeAdminClaimBtn').addEventListener('click', () => document.getElementById('adminClaimModal').classList.add('hidden'));
+      document.getElementById('cancelAdminClaimBtn').addEventListener('click', () => document.getElementById('adminClaimModal').classList.add('hidden'));
+      document.getElementById('adminClaimModal').addEventListener('click', (e) => { if (e.target.id === 'adminClaimModal') document.getElementById('adminClaimModal').classList.add('hidden'); });
+      document.getElementById('acShipping').addEventListener('change', syncAcShippingUi);
+      document.getElementById('acItemsList').addEventListener('click', (e) => {
+        const inc = e.target.closest('[data-ac-inc]');
+        if (inc) {
+          const sid = inc.dataset.acInc;
+          const st = getStyleById(sid);
+          if (st && (acQtys[sid] || 0) < getStyleRemain(st)) { acQtys[sid] = (acQtys[sid] || 0) + 1; renderAdminClaimItems(); }
+          return;
+        }
+        const dec = e.target.closest('[data-ac-dec]');
+        if (dec) {
+          const sid = dec.dataset.acDec;
+          if ((acQtys[sid] || 0) > 0) { acQtys[sid] -= 1; renderAdminClaimItems(); }
+        }
+      });
+
+      document.getElementById('adminClaimForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const err = document.getElementById('acFormErr'); err.classList.add('hidden');
+        const btn = document.getElementById('submitAdminClaimBtn');
+        const items = Object.entries(acQtys).filter(([, q]) => q > 0).map(([style, qty]) => ({ style, qty }));
+        const name = document.getElementById('acName').value.trim();
+        const phone = document.getElementById('acPhone').value.replace(/\D/g, '');
+        const contact = document.getElementById('acContact').value.trim() || '主揪親友';
+        const shipping = document.getElementById('acShipping').value;
+        const destination = document.getElementById('acDest').value.trim() || (shipping === 'pickup' ? '面交／親送' : '');
+        const fee = Math.max(0, Math.round(Number(document.getElementById('acFee').value) || 0));
+        const donation = Math.max(0, Math.round(Number(document.getElementById('acDonation').value) || 0));
+        const last5 = document.getElementById('acLast5').value.trim();
+        const statusSel = document.getElementById('acStatus').value;
+        const note = document.getElementById('acNote').value.trim();
+
+        if (!items.length) { err.textContent = '請至少選擇 1 款並增加份數。'; err.classList.remove('hidden'); return; }
+        if (!name) { err.textContent = '請填寫收件人姓名。'; err.classList.remove('hidden'); return; }
+        if (!/^09\d{8}$/.test(phone)) { err.textContent = '請輸入正確的台灣 10 碼手機號碼（例如 0912345678）。'; err.classList.remove('hidden'); return; }
+        if (shipping !== 'pickup' && !destination) { err.textContent = '請填寫取件門市或收件地址。'; err.classList.remove('hidden'); return; }
+
+        if (getApiUrl() && currentAdminPwd) {
+          btn.disabled = true; btn.textContent = '送出中...';
+          try {
+            const payload = { action: 'admin_create_claim', password: currentAdminPwd, items, name, phone, contact, shipping, destination, fee, donation, last5, note };
+            if (statusSel !== 'auto') payload.status = statusSel;
+            const res = await apiPost(payload);
+            if (!res || !res.ok) {
+              err.textContent = (res && res.error) || '代登失敗，請稍後再試';
+              err.classList.remove('hidden');
+              return;
+            }
+            state.claims.unshift(res.record);
+            saveState();
+            document.getElementById('adminClaimModal').classList.add('hidden');
+            renderAdmin(); renderPublic();
+            showToast(`已代登 ${res.record.code}（共 ${res.record.quantity} 份）`);
+          } catch (ex) {
+            err.textContent = '網路連線異常，請稍後再試。';
+            err.classList.remove('hidden');
+          } finally {
+            btn.disabled = false; btn.textContent = '確認代登並扣庫存';
+          }
+          return;
+        }
+
+        const dup = state.claims.find(c => c.phone === phone && c.status !== 'cancelled');
+        if (dup) { err.textContent = `手機號碼 ${phone} 已有有效登記紀錄（${dup.code}）。`; err.classList.remove('hidden'); return; }
+        const cleanItems = items.map(it => { const st = getStyleById(it.style); return { style: it.style, label: st ? st.label : it.style, title: st ? st.title : '', qty: it.qty }; });
+        const totalQty = cleanItems.reduce((s, it) => s + it.qty, 0);
+        const now = new Date(), pad = n => String(n).padStart(2, '0');
+        const defaultStatus = last5 ? 'reported' : (donation > 0 ? 'pending' : (fee === 0 ? 'paid' : (shipping === '711' ? 'cod' : 'pending')));
+        const record = {
+          id: 'c_' + Date.now(),
+          code: 'LOVE-' + String(state.claims.length + 1).padStart(3, '0'),
+          status: statusSel === 'auto' ? defaultStatus : statusSel,
+          style: cleanItems.length === 1 ? cleanItems[0].style : 'MULTI',
+          styleName: cleanItems.length === 1
+            ? (cleanItems[0].qty > 1 ? `${cleanItems[0].label}：${cleanItems[0].title} × ${cleanItems[0].qty}` : `${cleanItems[0].label}：${cleanItems[0].title}`)
+            : (cleanItems.map(it => `${it.label} × ${it.qty}`).join('、') + `（共 ${totalQty} 份）`),
+          items: JSON.stringify(cleanItems),
+          quantity: totalQty,
+          donation, name, phone, contact, shipping, destination, fee, last5, tracking: '', note,
+          createdAt: `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+        };
+        state.claims.unshift(record); saveState();
+        document.getElementById('adminClaimModal').classList.add('hidden');
+        renderAdmin(); renderPublic();
+        showToast(`已代登 ${record.code}（共 ${totalQty} 份）`);
+      });
+
       document.getElementById('exportCsvBtn').addEventListener('click', () => {
         const list = getFilteredClaims();
         if (!list.length) return showToast('目前篩選結果尚無名單可匯出');
-        const headers = ['結緣編號','狀態','款式','收件人','手機','聯絡方式','寄送方式','門市或地址','運費','匯款後五碼／付款方式','寄件單號','留言','登記時間'];
+        const headers = ['結緣編號','狀態','款式','總份數','收件人','手機','聯絡方式','寄送方式','門市或地址','運費','隨喜護持','匯款後五碼／付款方式','寄件單號','留言','登記時間'];
         const rows = list.map(c => {
-          const isFree = Number(c.fee) === 0;
-          const shipTxt = c.shipping === '711'
-            ? (isFree ? '7-11店到店(專屬免運・純取貨)' : '7-11店到店(取貨付款)')
-            : (isFree ? '郵局掛號(專屬免運)' : '郵局掛號');
-          const payTxt = isFree
-            ? (c.last5 || '專屬免運')
-            : (c.shipping === '711' ? '取貨付款' : (c.last5 ? "'" + c.last5 : ''));
-          return [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),c.name,"'"+c.phone,c.contact,shipTxt,c.destination,c.fee,payTxt,c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
+          const feeNum = Number(c.fee) || 0;
+          const donNum = Number(c.donation) || 0;
+          const qtyNum = Math.max(1, Number(c.quantity) || 1);
+          const isFree = feeNum === 0;
+          const shipTxt = c.shipping === 'pickup'
+            ? '面交／親送'
+            : (c.shipping === '711'
+              ? (isFree ? '7-11店到店(專屬免運・純取貨)' : '7-11店到店(取貨付款)')
+              : (isFree ? '郵局掛號(專屬免運)' : '郵局掛號'));
+          const payTxt = donNum > 0
+            ? (c.last5 ? "'" + c.last5 : '待匯款')
+            : (isFree
+              ? (c.last5 || '免運')
+              : (c.shipping === '711' ? '取貨付款' : (c.last5 ? "'" + c.last5 : '')));
+          return [c.code,(STATUS_LABEL[c.status]||STATUS_LABEL.pending).text,getStyleDisplayName(c),qtyNum,c.name,"'"+c.phone,c.contact,shipTxt,c.destination,feeNum,donNum,payTxt,c.tracking||'',c.note||'',c.createdAt].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
         });
         const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '暖心小物公益結緣寄件名單.csv';
