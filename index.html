@@ -1510,8 +1510,9 @@
                   </select>
                   <input type="text" data-track-id="${item.id}" value="${escapeHtml(item.tracking || '')}" placeholder="寄件單號（選填）" class="track-input input" style="width:170px;padding:6px 10px;font-size:13px;background:#fff" />
                 </div>
-                <div style="display:flex;align-items:center;gap:8px">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                   <span style="font-size:11.5px;color:var(--ink-faint)">${escapeHtml(item.createdAt)}</span>
+                  <button type="button" class="mini-btn sage" data-copy-claim="${escapeHtml(item.id)}">📋 複製寄件資料</button>
                   <button type="button" class="mini-btn danger" data-delete-claim="${escapeHtml(item.id)}">刪除</button>
                 </div>
               </div>
@@ -1867,7 +1868,7 @@
               ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（運費 NT$${feeNum}）</strong></div>`
               : `<div>應付運費：<strong style="color:var(--seal)">NT$${feeNum}</strong></div>`));
         const donRow = donNum > 0
-          ? `<div>💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${(!isFree && !isCod) ? `（含運費合計 <strong>NT$${(feeNum + donNum).toLocaleString()}</strong>）` : ''}</div>`
+          ? `<div>💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${isCod ? `（請匯款護持金 <strong>NT$${donNum.toLocaleString()}</strong>，7-11 運費 NT$${feeNum} 取貨時再付）` : ((!isPickup && !isFree) ? `（含運費合計 <strong>NT$${(feeNum + donNum).toLocaleString()}</strong>）` : '')}</div>`
           : '';
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1892,7 +1893,7 @@
                 <span>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></span>
                 <span style="display:inline-flex;gap:6px;align-items:center">
                   <button type="button" id="lookupCopyTrackBtn" class="mini-btn sage">複製單號</button>
-                  <a href="${trackUrl}" target="_blank" rel="noopener noreferrer" class="mini-btn" style="text-decoration:none">${trackLinkText}</a>
+                  ${!isPickup ? `<a href="${trackUrl}" target="_blank" rel="noopener noreferrer" class="mini-btn" style="text-decoration:none">${trackLinkText}</a>` : ''}
                 </span>
               </div>
             ` : ''}
@@ -2146,6 +2147,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         if (!document.getElementById('confirmDeleteModal').classList.contains('hidden')) { pendingDeleteTarget = null; document.getElementById('confirmDeleteModal').classList.add('hidden'); }
+        else if (!document.getElementById('adminClaimModal').classList.contains('hidden')) { document.getElementById('adminClaimModal').classList.add('hidden'); }
         else if (!document.getElementById('styleModal').classList.contains('hidden')) { document.getElementById('styleModal').classList.add('hidden'); }
         else if (!document.getElementById('lookupModal').classList.contains('hidden')) { document.getElementById('lookupModal').classList.add('hidden'); }
       });
@@ -2492,6 +2494,34 @@
       });
 
       document.getElementById('adminListContainer').addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('[data-copy-claim]');
+        if (copyBtn) {
+          const r = state.claims.find(c => c.id === copyBtn.dataset.copyClaim);
+          if (!r) return;
+          const shipLabel = r.shipping === 'pickup' ? '面交／親送' : (r.shipping === '711' ? '7-11 店到店' : '郵局掛號');
+          const addrLine = r.shipping === '711'
+            ? `取件門市：${r.store || '未填'}`
+            : `收件地址：${r.address || (r.shipping === 'pickup' ? '面交／親送' : '未填')}`;
+          const feeNum = Number(r.fee || 0);
+          const donNum = Number(r.donation || 0);
+          const payParts = [];
+          if (r.shipping === 'pickup') payParts.push(`面交（運費 NT$${feeNum}）`);
+          else if (feeNum === 0) payParts.push('免運 NT$0');
+          else if (r.shipping === '711') payParts.push(`7-11 取貨付款 NT$${feeNum}`);
+          else payParts.push(`郵局運費 NT$${feeNum}`);
+          if (donNum > 0) payParts.push(`隨喜護持 NT$${donNum.toLocaleString()}`);
+          const text = [
+            `【結緣編號】${r.code}`,
+            `收件人：${r.name}`,
+            `手機：${r.phone}`,
+            `寄送方式：${shipLabel}`,
+            addrLine,
+            `結緣款式：${getStyleDisplayName(r)}`,
+            `費用備註：${payParts.join('｜')}`
+          ].join('\n');
+          copyText(text, '已複製寄件資料');
+          return;
+        }
         const del = e.target.closest('[data-delete-claim]');
         if (!del) return;
         const r = state.claims.find(c => c.id === del.dataset.deleteClaim);
