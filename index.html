@@ -1746,6 +1746,23 @@
         const pick = e.target.closest('[data-pick]');
         if (pick && !pick.disabled) {
           const sid = pick.dataset.pick;
+          const st = getStyleById(sid);
+          const isVipMode = !!vipActiveCode && !!state.config.vipCodeEnabled;
+          if (isVipMode) {
+            if (!st) return;
+            const rem = getStyleRemain(st);
+            const cur = Number(vipQtys[sid] || 0);
+            const totalSel = Object.values(vipQtys).reduce((s, n) => s + (Number(n) || 0), 0);
+            const maxLimit = Math.max(2, Number(vipMaxQty || state.config.vipMaxQty) || 10);
+            if (cur >= rem) return showToast(`「${st.label}」目前最多可選 ${rem} 份`);
+            if (totalSel >= maxLimit) return showToast(`親友通道單筆最多可選 ${maxLimit} 份`);
+            vipQtys[sid] = cur + 1;
+            document.getElementById('successCard').classList.add('hidden');
+            renderPublic();
+            document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
+            showToast(`已為您加入 1 份 ${st.title}（此款目前 ${vipQtys[sid]} 份）`);
+            return;
+          }
           const radio = document.querySelector(`input[name="style"][value="${CSS.escape(sid)}"]`);
           if (radio && !radio.disabled) {
             radio.checked = true;
@@ -1754,7 +1771,6 @@
             const r2 = document.querySelector(`input[name="style"][value="${CSS.escape(sid)}"]`);
             if (r2) r2.checked = true;
             document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
-            const st = getStyleById(sid);
             showToast(`已為您選取 ${st ? st.title : ''}`);
           }
         }
@@ -2654,7 +2670,10 @@
         const rawCodes = (document.getElementById('cfgVipCodeList').value || '').split(/[,，\n\r]+/).map(s => s.trim()).filter(Boolean);
         if (!rawCodes.length) return showToast('請先在「親友通關碼」填入一組通關碼並儲存設定');
         const shareUrl = `${location.origin}${location.pathname}?vip=${encodeURIComponent(rawCodes[0])}`;
-        copyText(shareUrl, '已複製親友專屬連結！直接傳給朋友即可');
+        const enabled = document.getElementById('cfgVipCodeEnabled').checked;
+        copyText(shareUrl, enabled
+          ? '已複製親友專屬連結！直接傳給朋友即可'
+          : '已複製連結！（提醒：請勾選上方「開啟親友多份通道」並儲存設定，連結才會生效）');
       });
 
       document.getElementById('copyGasEmailCodeBtn').addEventListener('click', () => {
@@ -2746,8 +2765,8 @@
           if (!r) return;
           const shipLabel = r.shipping === 'pickup' ? '面交／親送' : (r.shipping === '711' ? '7-11 店到店' : '郵局掛號');
           const addrLine = r.shipping === '711'
-            ? `取件門市：${r.store || '未填'}`
-            : `收件地址：${r.address || (r.shipping === 'pickup' ? '面交／親送' : '未填')}`;
+            ? `取件門市：${r.destination || '未填'}`
+            : `收件地址：${r.destination || (r.shipping === 'pickup' ? '面交／親送' : '未填')}`;
           const feeNum = Number(r.fee || 0);
           const donNum = Number(r.donation || 0);
           const payParts = [];
