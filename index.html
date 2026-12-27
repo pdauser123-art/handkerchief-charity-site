@@ -1013,12 +1013,13 @@
     <div class="modal-sheet" style="max-width:540px">
       <div class="modal-head">
         <div>
-          <h3 class="serif" style="font-size:19px">親友多份代登</h3>
+          <h3 id="adminClaimModalTitle" class="serif" style="font-size:19px">親友多份代登</h3>
           <p class="hint" style="margin-top:2px">支援多款混搭與自訂份數，自動扣除庫存並納入寄件單</p>
         </div>
         <button type="button" id="closeAdminClaimBtn" class="close-btn">✕</button>
       </div>
       <form id="adminClaimForm" style="display:flex;flex-direction:column;gap:14px" novalidate>
+        <input id="acEditId" type="hidden" />
         <div class="bank-box" style="gap:8px;padding:12px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <span style="font-size:13px;font-weight:700">1. 選擇款式與份數 <span class="req">*</span></span>
@@ -1074,6 +1075,7 @@
               <option value="cod">取貨付款待寄出</option>
               <option value="paid">已對帳待寄出</option>
               <option value="shipped">已寄出</option>
+              <option value="cancelled">已釋放名額</option>
             </select>
           </div>
           <div class="field"><label for="acNote">備註（選填）</label><input id="acNote" class="input" type="text" placeholder="例如：讀書會親友團領" /></div>
@@ -1648,6 +1650,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                   <span style="font-size:11.5px;color:var(--ink-faint)">${escapeHtml(item.createdAt)}</span>
+                  <button type="button" class="mini-btn" data-edit-claim="${escapeHtml(item.id)}">✏️ 編輯</button>
                   <button type="button" class="mini-btn sage" data-copy-claim="${escapeHtml(item.id)}">📋 複製寄件資料</button>
                   ${/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(item.contact || '') ? `<button type="button" class="mini-btn sage" data-send-email="${escapeHtml(item.id)}" title="發送出貨 Email 通知">✉️ 寄出貨信</button>` : ''}
                   <button type="button" class="mini-btn danger" data-delete-claim="${escapeHtml(item.id)}">刪除</button>
@@ -2731,6 +2734,12 @@
       });
 
       document.getElementById('adminListContainer').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit-claim]');
+        if (editBtn) {
+          const r = state.claims.find(c => c.id === editBtn.dataset.editClaim);
+          if (r) openAdminClaimModal(r);
+          return;
+        }
         const copyBtn = e.target.closest('[data-copy-claim]');
         if (copyBtn) {
           const r = state.claims.find(c => c.id === copyBtn.dataset.copyClaim);
@@ -2877,14 +2886,18 @@
         }
       });
 
-      // 主揪代登（親友多份／隨喜護持）
+      // 主揪代登與編輯訂單（親友多份／隨喜護持）
       let acQtys = {};
+      let acOrigQtys = {};
+      function getAcMaxForStyle(s) {
+        return getStyleRemain(s) + (acOrigQtys[s.id] || 0);
+      }
       function renderAdminClaimItems() {
         const listEl = document.getElementById('acItemsList');
         let total = 0;
         listEl.innerHTML = state.styles.map(s => {
-          const rem = getStyleRemain(s);
-          const q = Math.min(rem, Math.max(0, Number(acQtys[s.id]) || 0));
+          const maxAvail = getAcMaxForStyle(s);
+          const q = Math.min(maxAvail, Math.max(0, Number(acQtys[s.id]) || 0));
           acQtys[s.id] = q;
           total += q;
           return `
@@ -2892,12 +2905,12 @@
               <img src="${escapeHtml(getStyleCoverSrc(s))}" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid var(--line)" />
               <div style="flex:1;min-width:0">
                 <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(s.label)}・${escapeHtml(s.title)}</div>
-                <div style="font-size:11px;color:var(--ink-sub)">剩餘 ${rem} 份${s.active ? '' : '（已隱藏）'}</div>
+                <div style="font-size:11px;color:var(--ink-sub)">可選上限 ${maxAvail} 份${s.active ? '' : '（已隱藏）'}</div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
                 <button type="button" class="mini-btn" data-ac-dec="${escapeHtml(s.id)}" ${q <= 0 ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''}>－</button>
                 <strong style="min-width:20px;text-align:center;font-size:14px">${q}</strong>
-                <button type="button" class="mini-btn sage" data-ac-inc="${escapeHtml(s.id)}" ${q >= rem ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''}>＋</button>
+                <button type="button" class="mini-btn sage" data-ac-inc="${escapeHtml(s.id)}" ${q >= maxAvail ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''}>＋</button>
               </div>
             </div>
           `;
@@ -2905,47 +2918,81 @@
         document.getElementById('acTotalQtyBadge').textContent = `已選 ${total} 份`;
       }
 
-      function syncAcShippingUi() {
+      function syncAcShippingUi(keepFee) {
         const sh = document.getElementById('acShipping').value;
         const feeInp = document.getElementById('acFee');
         const destLbl = document.getElementById('acDestLabel');
         const destInp = document.getElementById('acDest');
         if (sh === '711') {
-          feeInp.value = state.config.fee711;
+          if (!keepFee) feeInp.value = state.config.fee711;
           destLbl.innerHTML = '7-11 門市名稱或店號 <span class="req">*</span>';
           destInp.placeholder = '例如：林邊門市（或 6 碼店號）';
         } else if (sh === 'post') {
-          feeInp.value = state.config.feePost;
+          if (!keepFee) feeInp.value = state.config.feePost;
           destLbl.innerHTML = '郵遞區號與完整收件地址 <span class="req">*</span>';
           destInp.placeholder = '例如：927 屏東縣林邊鄉...';
         } else {
-          feeInp.value = 0;
+          if (!keepFee) feeInp.value = 0;
           destLbl.textContent = '面交地點／備註（選填）';
           destInp.placeholder = '留空將自動填「面交／親送」';
         }
       }
 
-      function openAdminClaimModal() {
+      function openAdminClaimModal(existingClaim) {
         acQtys = {};
+        acOrigQtys = {};
         document.getElementById('adminClaimForm').reset();
         document.getElementById('acFormErr').classList.add('hidden');
-        document.getElementById('acShipping').value = '711';
-        syncAcShippingUi();
+        const titleEl = document.getElementById('adminClaimModalTitle');
+        const submitBtn = document.getElementById('submitAdminClaimBtn');
+        if (existingClaim) {
+          document.getElementById('acEditId').value = existingClaim.id;
+          titleEl.textContent = `編輯訂單（${existingClaim.code}）`;
+          submitBtn.textContent = '儲存訂單變更';
+          parseClaimItems(existingClaim).forEach(it => {
+            const sid = String(it.style || '');
+            const qty = Math.max(0, Number(it.qty) || 0);
+            if (sid && qty > 0) {
+              acQtys[sid] = (acQtys[sid] || 0) + qty;
+              if (existingClaim.status !== 'cancelled') {
+                acOrigQtys[sid] = (acOrigQtys[sid] || 0) + qty;
+              }
+            }
+          });
+          document.getElementById('acName').value = existingClaim.name || '';
+          document.getElementById('acPhone').value = existingClaim.phone || '';
+          document.getElementById('acContact').value = existingClaim.contact || '';
+          document.getElementById('acShipping').value = ['711', 'post', 'pickup'].includes(existingClaim.shipping) ? existingClaim.shipping : '711';
+          syncAcShippingUi(true);
+          document.getElementById('acFee').value = Number(existingClaim.fee) || 0;
+          document.getElementById('acDest').value = existingClaim.destination || '';
+          document.getElementById('acDonation').value = Number(existingClaim.donation) || 0;
+          document.getElementById('acLast5').value = existingClaim.last5 || '';
+          document.getElementById('acStatus').value = existingClaim.status || 'pending';
+          document.getElementById('acNote').value = existingClaim.note || '';
+        } else {
+          document.getElementById('acEditId').value = '';
+          titleEl.textContent = '親友多份代登';
+          submitBtn.textContent = '確認代登並扣庫存';
+          document.getElementById('acShipping').value = '711';
+          document.getElementById('acStatus').value = 'auto';
+          syncAcShippingUi(false);
+        }
         renderAdminClaimItems();
         document.getElementById('adminClaimModal').classList.remove('hidden');
       }
 
-      document.getElementById('openAdminClaimBtn').addEventListener('click', openAdminClaimModal);
+      document.getElementById('openAdminClaimBtn').addEventListener('click', () => openAdminClaimModal(null));
       document.getElementById('closeAdminClaimBtn').addEventListener('click', () => document.getElementById('adminClaimModal').classList.add('hidden'));
       document.getElementById('cancelAdminClaimBtn').addEventListener('click', () => document.getElementById('adminClaimModal').classList.add('hidden'));
       document.getElementById('adminClaimModal').addEventListener('click', (e) => { if (e.target.id === 'adminClaimModal') document.getElementById('adminClaimModal').classList.add('hidden'); });
-      document.getElementById('acShipping').addEventListener('change', syncAcShippingUi);
+      document.getElementById('acShipping').addEventListener('change', () => syncAcShippingUi(false));
       document.getElementById('acItemsList').addEventListener('click', (e) => {
         const inc = e.target.closest('[data-ac-inc]');
         if (inc) {
           const sid = inc.dataset.acInc;
           const st = getStyleById(sid);
-          if (st && (acQtys[sid] || 0) < getStyleRemain(st)) { acQtys[sid] = (acQtys[sid] || 0) + 1; renderAdminClaimItems(); }
+          if (st && (acQtys[sid] || 0) < getAcMaxForStyle(st)) { acQtys[sid] = (acQtys[sid] || 0) + 1; renderAdminClaimItems(); }
           return;
         }
         const dec = e.target.closest('[data-ac-dec]');
@@ -2959,6 +3006,7 @@
         e.preventDefault();
         const err = document.getElementById('acFormErr'); err.classList.add('hidden');
         const btn = document.getElementById('submitAdminClaimBtn');
+        const editId = document.getElementById('acEditId').value.trim();
         const items = Object.entries(acQtys).filter(([, q]) => q > 0).map(([style, qty]) => ({ style, qty }));
         const name = document.getElementById('acName').value.trim();
         const phone = document.getElementById('acPhone').value.replace(/\D/g, '');
@@ -2977,46 +3025,69 @@
         if (shipping !== 'pickup' && !destination) { err.textContent = '請填寫取件門市或收件地址。'; err.classList.remove('hidden'); return; }
 
         if (getApiUrl() && currentAdminPwd) {
-          btn.disabled = true; btn.textContent = '送出中...';
+          btn.disabled = true; btn.textContent = '儲存中...';
           try {
-            const payload = { action: 'admin_create_claim', password: currentAdminPwd, items, name, phone, contact, shipping, destination, fee, donation, last5, note };
+            const payload = editId
+              ? { action: 'admin_edit_claim', password: currentAdminPwd, id: editId, items, name, phone, contact, shipping, destination, fee, donation, last5, note }
+              : { action: 'admin_create_claim', password: currentAdminPwd, items, name, phone, contact, shipping, destination, fee, donation, last5, note };
             if (statusSel !== 'auto') payload.status = statusSel;
             const res = await apiPost(payload);
             if (!res || !res.ok) {
-              err.textContent = (res && res.error) || '代登失敗，請稍後再試';
+              err.textContent = (res && res.error) || (editId ? '更新訂單失敗，請稍後再試' : '代登失敗，請稍後再試');
               err.classList.remove('hidden');
               return;
             }
-            state.claims.unshift(res.record);
+            if (editId) {
+              const idx = state.claims.findIndex(c => c.id === editId);
+              if (idx >= 0) state.claims[idx] = res.record;
+            } else {
+              state.claims.unshift(res.record);
+            }
             saveState();
             document.getElementById('adminClaimModal').classList.add('hidden');
             renderAdmin(); renderPublic();
-            showToast(`已代登 ${res.record.code}（共 ${res.record.quantity} 份）`);
+            if (editId && res.emailResult && res.emailResult.sent) {
+              showToast(`✅ 已更新 ${res.record.code}（共 ${res.record.quantity} 份），並自動寄信至 ${res.emailResult.to}`);
+            } else {
+              showToast(editId ? `已更新 ${res.record.code}（共 ${res.record.quantity} 份）` : `已代登 ${res.record.code}（共 ${res.record.quantity} 份）`);
+            }
           } catch (ex) {
             err.textContent = '網路連線異常，請稍後再試。';
             err.classList.remove('hidden');
           } finally {
-            btn.disabled = false; btn.textContent = '確認代登並扣庫存';
+            btn.disabled = false; btn.textContent = editId ? '儲存訂單變更' : '確認代登並扣庫存';
           }
           return;
         }
 
-        const dup = state.claims.find(c => c.phone === phone && c.status !== 'cancelled');
-        if (dup) { err.textContent = `手機號碼 ${phone} 已有有效登記紀錄（${dup.code}）。`; err.classList.remove('hidden'); return; }
         const cleanItems = items.map(it => { const st = getStyleById(it.style); return { style: it.style, label: st ? st.label : it.style, title: st ? st.title : '', qty: it.qty }; });
         const totalQty = cleanItems.reduce((s, it) => s + it.qty, 0);
+        const styleCol = cleanItems.length === 1 ? cleanItems[0].style : 'MULTI';
+        const styleName = cleanItems.length === 1
+          ? (cleanItems[0].qty > 1 ? `${cleanItems[0].label}：${cleanItems[0].title} × ${cleanItems[0].qty}` : `${cleanItems[0].label}：${cleanItems[0].title}`)
+          : (cleanItems.map(it => `${it.label} × ${it.qty}`).join('、') + `（共 ${totalQty} 份）`);
+        if (editId) {
+          const rec = state.claims.find(c => c.id === editId);
+          if (rec) {
+            Object.assign(rec, {
+              status: statusSel === 'auto' ? rec.status : statusSel,
+              style: styleCol, styleName, items: JSON.stringify(cleanItems), quantity: totalQty,
+              donation, name, phone, contact, shipping, destination, fee, last5, note
+            });
+            saveState();
+            document.getElementById('adminClaimModal').classList.add('hidden');
+            renderAdmin(); renderPublic();
+            showToast(`已更新 ${rec.code}（共 ${totalQty} 份）`);
+          }
+          return;
+        }
         const now = new Date(), pad = n => String(n).padStart(2, '0');
         const defaultStatus = last5 ? 'reported' : (donation > 0 ? 'pending' : (fee === 0 ? 'paid' : (shipping === '711' ? 'cod' : 'pending')));
         const record = {
           id: 'c_' + Date.now(),
           code: 'LOVE-' + String(state.claims.length + 1).padStart(3, '0'),
           status: statusSel === 'auto' ? defaultStatus : statusSel,
-          style: cleanItems.length === 1 ? cleanItems[0].style : 'MULTI',
-          styleName: cleanItems.length === 1
-            ? (cleanItems[0].qty > 1 ? `${cleanItems[0].label}：${cleanItems[0].title} × ${cleanItems[0].qty}` : `${cleanItems[0].label}：${cleanItems[0].title}`)
-            : (cleanItems.map(it => `${it.label} × ${it.qty}`).join('、') + `（共 ${totalQty} 份）`),
-          items: JSON.stringify(cleanItems),
-          quantity: totalQty,
+          style: styleCol, styleName, items: JSON.stringify(cleanItems), quantity: totalQty,
           donation, name, phone, contact, shipping, destination, fee, last5, tracking: '', note,
           createdAt: `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
         };
