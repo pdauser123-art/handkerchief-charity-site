@@ -1617,7 +1617,7 @@
               ? (isFree ? '7-11 店到店（純取貨免運）' : '7-11 店到店（取貨付款）')
               : (isFree ? '郵局掛號（專屬免運）' : '郵局掛號'));
           const payHtml = donNum > 0
-            ? `💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${item.last5 ? `（後五碼：<strong style="color:var(--seal)">${escapeHtml(item.last5)}</strong>）` : '（尚未回報後五碼）'}`
+            ? `💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${(!isFree && !isCod && !isPickup) ? `（應對帳合計 <strong style="color:var(--seal)">NT$${(feeNum + donNum).toLocaleString()}</strong>）` : ''}${item.last5 ? `（後五碼：<strong style="color:var(--seal)">${escapeHtml(item.last5)}</strong>）` : '（尚未回報後五碼）'}`
             : (isFree
               ? `付款方式：<strong style="color:var(--sage)">🎁 ${isPickup ? '面交免運' : '專屬免運'}（NT$0${item.last5 ? '・' + escapeHtml(item.last5) : ''}）</strong>`
               : (isCod
@@ -2040,13 +2040,13 @@
           box.innerHTML = `<div style="color:var(--seal)">請輸入正確的台灣 10 碼手機號碼（例如 0912345678）。</div>`;
           return;
         }
-        let rec = null;
+        let recs = [];
         if (getApiUrl()) {
           btn.disabled = true;
           try {
             const data = await apiGet({ action: 'lookup', phone });
             if (data && data.ok) {
-              rec = data.record;
+              recs = Array.isArray(data.records) ? data.records : (data.record ? [data.record] : []);
               if (data.bank) state.config.bank = data.bank;
               if (data.holder) state.config.holder = data.holder;
               if (data.account) state.config.account = data.account;
@@ -2060,93 +2060,111 @@
             btn.disabled = false;
           }
         } else {
-          rec = state.claims.find(c => c.phone === phone);
+          recs = state.claims.filter(c => c.phone === phone);
         }
         box.classList.remove('hidden');
-        if (!rec) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone)}」的登記紀錄。</div>`; return; }
-        const feeNum = Number(rec.fee) || 0;
-        const donNum = Number(rec.donation) || 0;
-        const isFree = feeNum === 0;
-        const is711 = rec.shipping === '711';
-        const isPickup = rec.shipping === 'pickup';
-        const isCod = !isFree && (is711 || rec.status === 'cod');
-        const st = (isCod && rec.status === 'pending' && donNum === 0) ? STATUS_LABEL.cod : (STATUS_LABEL[rec.status] || STATUS_LABEL.pending);
-        const canEditLast5 = ((!isFree && !isCod) || donNum > 0) && (rec.status === 'pending' || rec.status === 'reported');
-        const storeName = rec.store || (is711 ? rec.destination : '') || '';
-        const trackUrl = is711 ? 'https://eservice.7-11.com.tw/e-tracking/search.aspx' : 'https://postserv.post.gov.tw/pstmail/main_mail.html';
-        const trackLinkText = is711 ? '7-11 交貨便查件 ↗' : '郵局包裹查詢 ↗';
-        const payRow = isPickup
-          ? `<div>寄送方式：<strong style="color:var(--sage)">面交／親送（運費 NT$${feeNum}）</strong></div>`
-          : (isFree
-            ? `<div>付款方式：<strong style="color:var(--sage)">🎁 已享專屬免運（NT$0${donNum > 0 ? '' : '，免匯款、免取貨付款'}）</strong></div>`
-            : (isCod
-              ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（運費 NT$${feeNum}）</strong></div>`
-              : `<div>應付運費：<strong style="color:var(--seal)">NT$${feeNum}</strong></div>`));
-        const donRow = donNum > 0
-          ? `<div>💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${isCod ? `（請匯款護持金 <strong>NT$${donNum.toLocaleString()}</strong>，7-11 運費 NT$${feeNum} 取貨時再付）` : ((!isPickup && !isFree) ? `（含運費合計 <strong>NT$${(feeNum + donNum).toLocaleString()}</strong>）` : '')}</div>`
+        if (!recs.length) { box.innerHTML = `<div style="color:var(--seal)">查無手機號碼「${escapeHtml(phone)}」的登記紀錄。</div>`; return; }
+
+        const multiHeader = recs.length > 1
+          ? `<div style="font-size:12.5px;font-weight:700;color:var(--sage-dark);padding-bottom:6px;border-bottom:1px solid var(--line)">共查詢到 ${recs.length} 筆結緣紀錄</div>`
           : '';
-        box.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <strong>${escapeHtml(rec.code)}・${escapeHtml(maskName(rec.name))}</strong>
-            <span class="status-pill ${st.cls}">${st.text}</span>
-          </div>
-          <div style="font-size:13px;color:#554D45;display:flex;flex-direction:column;gap:4px">
-            <div>款式：${escapeHtml(getStyleDisplayName(rec))}</div>
-            ${payRow}
-            ${donRow}
-            ${is711 && storeName ? `<div>取件門市：<strong>${escapeHtml(storeName)}</strong></div>` : ''}
-            ${canEditLast5 ? `
-              <div>匯款銀行：<strong>${escapeHtml(state.config.bank)}</strong>（戶名：${escapeHtml(state.config.holder)}）</div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                <span>匯款帳號：<strong>${escapeHtml(state.config.account)}</strong></span>
-                <button type="button" id="lookupCopyAccBtn" class="mini-btn sage">一鍵複製帳號</button>
+
+        box.innerHTML = multiHeader + recs.map((rec, idx) => {
+          const feeNum = Number(rec.fee) || 0;
+          const donNum = Number(rec.donation) || 0;
+          const isFree = feeNum === 0;
+          const is711 = rec.shipping === '711';
+          const isPickup = rec.shipping === 'pickup';
+          const isCod = !isFree && (is711 || rec.status === 'cod');
+          const st = (isCod && rec.status === 'pending' && donNum === 0) ? STATUS_LABEL.cod : (STATUS_LABEL[rec.status] || STATUS_LABEL.pending);
+          const canEditLast5 = ((!isFree && !isCod) || donNum > 0) && (rec.status === 'pending' || rec.status === 'reported');
+          const storeName = rec.store || (is711 ? rec.destination : '') || '';
+          const trackUrl = is711 ? 'https://eservice.7-11.com.tw/e-tracking/search.aspx' : 'https://postserv.post.gov.tw/pstmail/main_mail.html';
+          const trackLinkText = is711 ? '7-11 交貨便查件 ↗' : '郵局包裹查詢 ↗';
+          const payRow = isPickup
+            ? `<div>寄送方式：<strong style="color:var(--sage)">面交／親送（運費 NT$${feeNum}）</strong></div>`
+            : (isFree
+              ? `<div>付款方式：<strong style="color:var(--sage)">🎁 已享專屬免運（NT$0${donNum > 0 ? '' : '，免匯款、免取貨付款'}）</strong></div>`
+              : (isCod
+                ? `<div>付款方式：<strong style="color:var(--sage)">7-11 店到店取貨付款（運費 NT$${feeNum}）</strong></div>`
+                : `<div>應付運費：<strong style="color:var(--seal)">NT$${feeNum}</strong></div>`));
+          const donRow = donNum > 0
+            ? `<div>💛 隨喜護持：<strong style="color:#B26A00">NT$${donNum.toLocaleString()}</strong>${isCod ? `（請匯款護持金 <strong>NT$${donNum.toLocaleString()}</strong>，7-11 運費 NT$${feeNum} 取貨時再付）` : ((!isPickup && !isFree) ? `（含運費合計 <strong>NT$${(feeNum + donNum).toLocaleString()}</strong>）` : '')}</div>`
+            : '';
+          return `
+            <div style="${idx > 0 ? 'margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);' : ''}display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong>${escapeHtml(rec.code)}・${escapeHtml(maskName(rec.name))}</strong>
+                <span class="status-pill ${st.cls}">${st.text}</span>
               </div>
-            ` : ''}
-            ${((!isFree && !isCod) || donNum > 0) && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
-            ${rec.tracking ? `
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px">
-                <span>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></span>
-                <span style="display:inline-flex;gap:6px;align-items:center">
-                  <button type="button" id="lookupCopyTrackBtn" class="mini-btn sage">複製單號</button>
-                  ${!isPickup ? `<a href="${trackUrl}" target="_blank" rel="noopener noreferrer" class="mini-btn" style="text-decoration:none">${trackLinkText}</a>` : ''}
-                </span>
+              <div style="font-size:13px;color:#554D45;display:flex;flex-direction:column;gap:4px">
+                <div>款式：${escapeHtml(getStyleDisplayName(rec))}</div>
+                ${payRow}
+                ${donRow}
+                ${is711 && storeName ? `<div>取件門市：<strong>${escapeHtml(storeName)}</strong></div>` : ''}
+                ${canEditLast5 ? `
+                  <div>匯款銀行：<strong>${escapeHtml(state.config.bank)}</strong>（戶名：${escapeHtml(state.config.holder)}）</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <span>匯款帳號：<strong>${escapeHtml(state.config.account)}</strong></span>
+                    <button type="button" data-lookup-copy-acc class="mini-btn sage">一鍵複製帳號</button>
+                  </div>
+                ` : ''}
+                ${((!isFree && !isCod) || donNum > 0) && rec.last5 ? `<div>已回報後五碼：<strong>${escapeHtml(rec.last5)}</strong></div>` : ''}
+                ${rec.tracking ? `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px">
+                    <span>寄件單號：<strong style="color:var(--sage)">${escapeHtml(rec.tracking)}</strong></span>
+                    <span style="display:inline-flex;gap:6px;align-items:center">
+                      <button type="button" data-lookup-copy-track="${escapeHtml(rec.tracking)}" class="mini-btn sage">複製單號</button>
+                      ${!isPickup ? `<a href="${trackUrl}" target="_blank" rel="noopener noreferrer" class="mini-btn" style="text-decoration:none">${trackLinkText}</a>` : ''}
+                    </span>
+                  </div>
+                ` : ''}
               </div>
-            ` : ''}
-          </div>
-          ${canEditLast5 ? `
-            <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--line)">
-              <input id="lookupLast5Input" class="input" style="flex:1;min-width:0;padding:8px 12px;background:#fff" type="text" inputmode="numeric" maxlength="5" value="${escapeHtml(rec.last5 || '')}" placeholder="補填後 5 碼" />
-              <button type="button" id="lookupSaveLast5Btn" class="btn-primary" style="border-radius:12px;padding:8px 14px;font-size:13px;flex-shrink:0">儲存</button>
+              ${canEditLast5 ? `
+                <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--line)">
+                  <input data-lookup-last5-for="${escapeHtml(rec.id)}" class="input" style="flex:1;min-width:0;padding:8px 12px;background:#fff" type="text" inputmode="numeric" maxlength="5" value="${escapeHtml(rec.last5 || '')}" placeholder="補填後 5 碼" />
+                  <button type="button" data-lookup-save-id="${escapeHtml(rec.id)}" class="btn-primary" style="border-radius:12px;padding:8px 14px;font-size:13px;flex-shrink:0">儲存</button>
+                </div>
+              ` : ''}
             </div>
-          ` : ''}
-        `;
-        const copyAccBtn = document.getElementById('lookupCopyAccBtn');
-        if (copyAccBtn) copyAccBtn.addEventListener('click', () => copyText(state.config.account, '已複製匯款帳號'));
-        const copyTrackBtn = document.getElementById('lookupCopyTrackBtn');
-        if (copyTrackBtn) copyTrackBtn.addEventListener('click', () => copyText(rec.tracking, '已複製寄件單號'));
-        const saveBtn = document.getElementById('lookupSaveLast5Btn');
-        if (saveBtn) saveBtn.addEventListener('click', async () => {
-          const val = document.getElementById('lookupLast5Input').value.replace(/\D/g, '');
-          if (val.length !== 5) return showToast('請輸入正確的 5 碼數字');
-          if (getApiUrl()) {
-            saveBtn.disabled = true;
-            try {
-              const res = await apiPost({ action: 'report_last5', id: rec.id, phone: rec.phone, last5: val });
-              if (!res || !res.ok) {
-                showToast((res && res.error) || '更新失敗，請稍後再試');
-                return;
+          `;
+        }).join('');
+
+        box.querySelectorAll('[data-lookup-copy-acc]').forEach(el => {
+          el.addEventListener('click', () => copyText(state.config.account, '已複製匯款帳號'));
+        });
+        box.querySelectorAll('[data-lookup-copy-track]').forEach(el => {
+          el.addEventListener('click', () => copyText(el.dataset.lookupCopyTrack || '', '已複製寄件單號'));
+        });
+        box.querySelectorAll('[data-lookup-save-id]').forEach(saveBtn => {
+          saveBtn.addEventListener('click', async () => {
+            const recId = saveBtn.dataset.lookupSaveId;
+            const rec = recs.find(r => r.id === recId);
+            const inp = box.querySelector(`[data-lookup-last5-for="${CSS.escape(recId)}"]`);
+            const val = (inp ? inp.value : '').replace(/\D/g, '');
+            if (val.length !== 5) return showToast('請輸入正確的 5 碼數字');
+            if (getApiUrl()) {
+              saveBtn.disabled = true;
+              try {
+                const res = await apiPost({ action: 'report_last5', id: recId, phone: rec ? rec.phone : phone, last5: val });
+                if (!res || !res.ok) {
+                  showToast((res && res.error) || '更新失敗，請稍後再試');
+                  return;
+                }
+                showToast('已更新匯款後五碼');
+                renderLookup();
+              } catch (err) {
+                showToast('網路連線異常，更新失敗，請稍後再試');
+              } finally {
+                saveBtn.disabled = false;
               }
-              showToast('已更新匯款後五碼');
-              renderLookup();
-            } catch (err) {
-              showToast('網路連線異常，更新失敗，請稍後再試');
-            } finally {
-              saveBtn.disabled = false;
+              return;
             }
-            return;
-          }
-          rec.last5 = val; if (rec.status === 'pending') rec.status = 'reported';
-          saveState(); renderLookup(); showToast('已更新匯款後五碼');
+            if (rec) {
+              rec.last5 = val; if (rec.status === 'pending') rec.status = 'reported';
+              saveState(); renderLookup(); showToast('已更新匯款後五碼');
+            }
+          });
         });
       }
 
@@ -2854,18 +2872,24 @@
           const r = state.claims.find(c => c.id === e.target.dataset.statusId);
           if (r) {
             const prev = r.status;
+            const prevTrack = r.tracking || '';
+            const trackEl = document.querySelector(`.track-input[data-track-id="${CSS.escape(r.id)}"]`);
+            const curTrack = trackEl ? trackEl.value.trim() : prevTrack;
             r.status = e.target.value;
+            r.tracking = curTrack;
             let emailRes = null;
             if (getApiUrl() && currentAdminPwd) {
               try {
-                const res = await apiPost({ action: 'admin_update_claim', password: currentAdminPwd, id: r.id, status: r.status });
+                const payload = { action: 'admin_update_claim', password: currentAdminPwd, id: r.id, status: r.status };
+                if (curTrack !== prevTrack || r.status === 'shipped') payload.tracking = curTrack;
+                const res = await apiPost(payload);
                 if (!res || !res.ok) {
-                  r.status = prev; renderAdmin();
+                  r.status = prev; r.tracking = prevTrack; renderAdmin();
                   return showToast((res && res.error) || '雲端更新狀態失敗');
                 }
                 emailRes = res.emailResult || null;
               } catch (err) {
-                r.status = prev; renderAdmin();
+                r.status = prev; r.tracking = prevTrack; renderAdmin();
                 return showToast('網路連線異常，狀態未同步至雲端');
               }
             }
