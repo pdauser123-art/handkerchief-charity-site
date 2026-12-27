@@ -450,11 +450,15 @@
     /* Toast */
     .toast {
       position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); z-index: 70;
-      padding: 10px 20px; border-radius: 999px; background: rgba(37, 33, 29, 0.92); color: #fff;
+      max-width: calc(100vw - 32px); text-align: center; line-height: 1.45;
+      padding: 10px 18px; border-radius: 16px; background: rgba(37, 33, 29, 0.92); color: #fff;
       font-size: 13.5px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.22);
     }
     @media (min-width: 768px) { .toast { bottom: 28px; } }
-    @media (max-width: 639px) { .hide-mobile { display: none !important; } }
+    @media (max-width: 639px) {
+      .hide-mobile { display: none !important; }
+      .input { font-size: 16px !important; }
+    }
   </style>
 </head>
 <body>
@@ -590,12 +594,12 @@
           <div class="grid-2">
             <div class="field">
               <label for="inputName">收件人真實姓名 <span class="req">*</span></label>
-              <input id="inputName" class="input" type="text" required placeholder="超商取貨須核對證件本名" />
+              <input id="inputName" class="input" type="text" autocomplete="name" required placeholder="超商取貨須核對證件本名" />
             </div>
             <div class="field">
               <label for="inputPhone">手機號碼 <span class="req">*</span></label>
-              <input id="inputPhone" class="input" type="tel" required placeholder="例如：0912345678" />
-              <span class="hint">同一手機號碼限登記 1 份，亦作取件通知用</span>
+              <input id="inputPhone" class="input" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="例如：0912345678" />
+              <span id="phoneLimitHint" class="hint">同一手機號碼限登記 1 份，亦作取件通知用</span>
             </div>
           </div>
           <div class="field" style="margin-top:12px">
@@ -1067,7 +1071,7 @@
 
         <div class="grid-2">
           <div class="field">
-            <label for="acStatus">初始狀態</label>
+            <label id="acStatusLabel" for="acStatus">初始狀態</label>
             <select id="acStatus" class="input">
               <option value="auto">自動判斷（建議）</option>
               <option value="pending">待匯款</option>
@@ -1290,7 +1294,7 @@
         el.textContent = msg;
         el.classList.remove('hidden');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), String(msg || '').length > 26 ? 4000 : 2500);
       }
 
       function copyText(text, msg) {
@@ -1407,6 +1411,8 @@
         if (limitBadge) limitBadge.textContent = isVipMode ? `親友通道・最多 ${vipMaxLimit} 份` : '每人限 1 份';
         const step1Title = document.getElementById('step1Title');
         if (step1Title) step1Title.textContent = isVipMode ? '選擇結緣款式與份數（可多款混搭）' : '選擇結緣款式';
+        const phoneLimitHint = document.getElementById('phoneLimitHint');
+        if (phoneLimitHint) phoneLimitHint.textContent = isVipMode ? '作為取件與進度查詢通知用（親友通道不受單筆限領限制）' : '同一手機號碼限登記 1 份，亦作取件通知用';
 
         document.querySelectorAll('#categoryFilterBar .chip').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.cat === currentCategory);
@@ -1415,7 +1421,9 @@
         const visibleStyles = totals.activeStyles.filter(s => currentCategory === 'all' || (s.category || 'mindful') === currentCategory);
         const gallery = document.getElementById('publicGalleryGrid');
 
-        gallery.innerHTML = visibleStyles.map(s => {
+        gallery.innerHTML = visibleStyles.length === 0
+          ? `<div class="closed-box" style="grid-column:1 / -1;padding:28px"><p style="font-size:14px;color:var(--ink-sub)">此分類目前尚無上架款式，歡迎切換「全部款式」看看其他暖心小物。</p></div>`
+          : visibleStyles.map(s => {
           const rem = getStyleRemain(s);
           const max = Math.max(0, Number(s.stock) || 0);
           const disabled = rem <= 0 || !state.config.isOpen;
@@ -2988,10 +2996,12 @@
         document.getElementById('acFormErr').classList.add('hidden');
         const titleEl = document.getElementById('adminClaimModalTitle');
         const submitBtn = document.getElementById('submitAdminClaimBtn');
+        const statusLbl = document.getElementById('acStatusLabel');
         if (existingClaim) {
           document.getElementById('acEditId').value = existingClaim.id;
           titleEl.textContent = `編輯訂單（${existingClaim.code}）`;
           submitBtn.textContent = '儲存訂單變更';
+          if (statusLbl) statusLbl.textContent = '訂單狀態';
           parseClaimItems(existingClaim).forEach(it => {
             const sid = String(it.style || '');
             const qty = Math.max(0, Number(it.qty) || 0);
@@ -3017,6 +3027,7 @@
           document.getElementById('acEditId').value = '';
           titleEl.textContent = '親友多份代登';
           submitBtn.textContent = '確認代登並扣庫存';
+          if (statusLbl) statusLbl.textContent = '初始狀態';
           document.getElementById('acShipping').value = '711';
           document.getElementById('acStatus').value = 'auto';
           syncAcShippingUi(false);
