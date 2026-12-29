@@ -95,7 +95,7 @@
       border-bottom: 1px solid rgba(79, 109, 86, 0.14);
     }
     .blessing-bar-inner {
-      max-width: 1040px; margin: 0 auto; padding: 6px 18px; min-height: 38px;
+      max-width: 1040px; margin: 0 auto; padding: 8px 18px; min-height: 40px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .blessing-badge {
@@ -110,7 +110,8 @@
       flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center;
     }
     .blessing-text-btn {
-      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 100%; white-space: normal; text-align: center;
+      line-height: 1.55; word-break: break-word; overflow-wrap: anywhere;
       font-size: 13.5px; color: var(--ink); letter-spacing: 0.03em; padding: 2px 6px;
       border-radius: 8px; transition: opacity 0.55s ease, color 0.18s ease;
     }
@@ -127,10 +128,10 @@
     }
     .blessing-ctrl-btn:hover { background: rgba(79, 109, 86, 0.12); color: var(--sage-dark); }
     @media (max-width: 639px) {
-      .blessing-bar-inner { padding: 6px 12px; gap: 8px; }
+      .blessing-bar-inner { padding: 8px 12px; gap: 8px; }
       .blessing-badge-text { display: none; }
       .blessing-badge { padding: 2px 7px; }
-      .blessing-text-btn { font-size: 13px; }
+      .blessing-text-btn { font-size: 13px; text-align: left; }
     }
 
     /* Native Modal Dialog for Blessing Wall */
@@ -1877,9 +1878,32 @@
 
       function stopBlessingTimer() {
         if (blessingTimer) {
-          clearInterval(blessingTimer);
+          clearTimeout(blessingTimer);
           blessingTimer = null;
         }
+      }
+
+      function scheduleNextBlessing() {
+        stopBlessingTimer();
+        const list = getActiveBlessings();
+        if (currentActiveTab !== 'public' || blessingDismissed || list.length <= 1) return;
+        const curText = list[blessingIdx % list.length] || '';
+        const delayMs = Math.min(11000, Math.max(5000, 3500 + curText.length * 140));
+        blessingTimer = setTimeout(() => {
+          if (blessingPaused || blessingHoverPaused) {
+            scheduleNextBlessing();
+            return;
+          }
+          blessingTextBtnEl.classList.add('is-fading');
+          setTimeout(() => {
+            const cur = getActiveBlessings();
+            if (!cur.length) return;
+            blessingIdx = (blessingIdx + 1) % cur.length;
+            renderBlessingCurrent();
+            blessingTextBtnEl.classList.remove('is-fading');
+            scheduleNextBlessing();
+          }, 300);
+        }, delayMs);
       }
 
       function updateBlessingPauseUi() {
@@ -1908,20 +1932,7 @@
         renderBlessingCurrent();
         blessingTogglePauseBtnEl.classList.toggle('hidden', list.length <= 1);
         updateBlessingPauseUi();
-
-        if (list.length > 1) {
-          blessingTimer = setInterval(() => {
-            if (blessingPaused || blessingHoverPaused) return;
-            blessingTextBtnEl.classList.add('is-fading');
-            setTimeout(() => {
-              const cur = getActiveBlessings();
-              if (!cur.length) return;
-              blessingIdx = (blessingIdx + 1) % cur.length;
-              renderBlessingCurrent();
-              blessingTextBtnEl.classList.remove('is-fading');
-            }, 300);
-          }, 5000);
-        }
+        scheduleNextBlessing();
       }
 
       function openBlessingWall() {
