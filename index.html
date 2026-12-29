@@ -1563,7 +1563,8 @@
           btn.classList.toggle('active', btn.dataset.cat === currentCategory);
         });
 
-        const visibleStyles = totals.activeStyles.filter(s => currentCategory === 'all' || (s.category || 'mindful') === currentCategory);
+        const sortedActiveStyles = totals.activeStyles.slice().sort((a, b) => (getStyleRemain(a) <= 0 ? 1 : 0) - (getStyleRemain(b) <= 0 ? 1 : 0));
+        const visibleStyles = sortedActiveStyles.filter(s => currentCategory === 'all' || (s.category || 'mindful') === currentCategory);
         const gallery = document.getElementById('publicGalleryGrid');
 
         gallery.innerHTML = visibleStyles.length === 0
@@ -1612,7 +1613,7 @@
         const vipQtySummaryEl = document.getElementById('vipQtySummary');
         if (isVipMode) {
           let totalSel = 0;
-          totals.activeStyles.forEach(s => {
+          sortedActiveStyles.forEach(s => {
             const rem = getStyleRemain(s);
             const q = Math.min(rem, Math.max(0, Number(vipQtys[s.id]) || 0));
             vipQtys[s.id] = q;
@@ -1622,7 +1623,7 @@
             vipQtySummaryEl.textContent = `已選 ${totalSel} / ${vipMaxLimit} 份`;
             vipQtySummaryEl.classList.remove('hidden');
           }
-          styleGrid.innerHTML = totals.activeStyles.map(s => {
+          styleGrid.innerHTML = sortedActiveStyles.map(s => {
             const rem = getStyleRemain(s);
             const q = vipQtys[s.id] || 0;
             const isDisabled = rem <= 0;
@@ -1646,11 +1647,11 @@
         } else {
           if (vipQtySummaryEl) vipQtySummaryEl.classList.add('hidden');
           let checkedId = null;
-          const firstAvailable = totals.activeStyles.find(s => getStyleRemain(s) > 0);
-          if (prevSelected && totals.activeStyles.some(s => s.id === prevSelected && getStyleRemain(s) > 0)) checkedId = prevSelected;
+          const firstAvailable = sortedActiveStyles.find(s => getStyleRemain(s) > 0);
+          if (prevSelected && sortedActiveStyles.some(s => s.id === prevSelected && getStyleRemain(s) > 0)) checkedId = prevSelected;
           else if (firstAvailable) checkedId = firstAvailable.id;
 
-          styleGrid.innerHTML = totals.activeStyles.map(s => {
+          styleGrid.innerHTML = sortedActiveStyles.map(s => {
             const rem = getStyleRemain(s);
             const isDisabled = rem <= 0;
             const isChecked = s.id === checkedId;
