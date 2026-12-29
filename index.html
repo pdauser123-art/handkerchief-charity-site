@@ -89,6 +89,87 @@
     }
     .seg-btn.active { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 
+    /* Blessing Fade Bar (Scheme B) */
+    .blessing-bar {
+      background: linear-gradient(90deg, rgba(236, 242, 237, 0.92) 0%, rgba(250, 248, 244, 0.96) 50%, rgba(236, 242, 237, 0.92) 100%);
+      border-bottom: 1px solid rgba(79, 109, 86, 0.14);
+    }
+    .blessing-bar-inner {
+      max-width: 1040px; margin: 0 auto; padding: 6px 18px; min-height: 38px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .blessing-badge {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      letter-spacing: 0.04em; color: var(--sage-dark);
+      background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(79, 109, 86, 0.2);
+      transition: background .18s ease;
+    }
+    .blessing-badge:hover { background: #fff; }
+    .blessing-stage {
+      flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .blessing-text-btn {
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 13.5px; color: var(--ink); letter-spacing: 0.03em; padding: 2px 6px;
+      border-radius: 8px; transition: opacity 0.55s ease, color 0.18s ease;
+    }
+    .blessing-text-btn:hover { color: var(--sage-dark); }
+    .blessing-text-btn.is-fading { opacity: 0; }
+    @media (prefers-reduced-motion: reduce) {
+      .blessing-text-btn { transition: opacity 0.15s ease, color 0.18s ease; }
+    }
+    .blessing-ctrls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .blessing-ctrl-btn {
+      width: 26px; height: 26px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--ink-sub); transition: background .18s ease, color .18s ease;
+    }
+    .blessing-ctrl-btn:hover { background: rgba(79, 109, 86, 0.12); color: var(--sage-dark); }
+    @media (max-width: 639px) {
+      .blessing-bar-inner { padding: 6px 12px; gap: 8px; }
+      .blessing-badge-text { display: none; }
+      .blessing-badge { padding: 2px 7px; }
+      .blessing-text-btn { font-size: 13px; }
+    }
+
+    /* Native Modal Dialog for Blessing Wall */
+    dialog.blessing-dialog {
+      margin: auto; width: min(92vw, 520px); max-height: 84vh;
+      border: 1px solid rgba(79, 109, 86, 0.18); border-radius: 24px;
+      background: var(--surface); color: var(--ink);
+      box-shadow: 0 18px 48px rgba(37, 33, 29, 0.18); padding: 0; overflow: hidden;
+    }
+    dialog.blessing-dialog[open] { display: flex; flex-direction: column; }
+    dialog.blessing-dialog:modal { overscroll-behavior: contain; }
+    dialog.blessing-dialog::backdrop {
+      background: rgba(37, 33, 29, 0.45);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      overflow: hidden; overscroll-behavior: contain;
+    }
+    .blessing-dialog-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 18px 22px 14px; border-bottom: 1px solid var(--line);
+      background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F4 65%, #ECF2ED 100%);
+    }
+    .blessing-dialog-head h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.04em; }
+    .blessing-dialog-body {
+      padding: 16px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px;
+    }
+    .blessing-wall-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .blessing-wall-item {
+      background: var(--surface-soft); border: 1px solid rgba(79, 109, 86, 0.14);
+      border-radius: 14px; padding: 12px 15px; font-size: 14.5px; line-height: 1.75;
+      color: var(--ink); display: flex; align-items: flex-start; gap: 9px;
+      word-break: break-word;
+    }
+    .blessing-wall-item .bw-mark { color: var(--sage); flex-shrink: 0; margin-top: 2px; font-size: 12px; }
+    .blessing-dialog-foot {
+      padding: 12px 22px 18px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #fff;
+    }
+
     /* Main Container */
     .container {
       flex: 1; width: 100%; max-width: 1040px; margin: 0 auto;
@@ -487,6 +568,37 @@
     </div>
   </header>
 
+  <!-- 頁首靜心祝福箋（方案 B：匿名單句柔和淡入輪播） -->
+  <aside id="blessingBar" class="blessing-bar hidden" aria-label="同行者的匿名祝福">
+    <div class="blessing-bar-inner">
+      <button type="button" id="blessingBadgeBtn" class="blessing-badge" title="查看大家的祝福">
+        <span aria-hidden="true">✦</span>
+        <span class="blessing-badge-text">同行者祝福</span>
+      </button>
+
+      <div class="blessing-stage">
+        <button type="button" id="blessingTextBtn" class="blessing-text-btn serif" title="點擊查看所有祝福"></button>
+      </div>
+
+      <div class="blessing-ctrls">
+        <button type="button" id="blessingTogglePauseBtn" class="blessing-ctrl-btn" aria-label="暫停祝福輪播" title="暫停">
+          <svg id="blessingIconPause" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <rect x="3" y="2.5" width="3.5" height="11" rx="1"></rect>
+            <rect x="9.5" y="2.5" width="3.5" height="11" rx="1"></rect>
+          </svg>
+          <svg id="blessingIconPlay" class="hidden" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M4 2.75a.75.75 0 0 1 1.14-.64l8.25 5.25a.75.75 0 0 1 0 1.28l-8.25 5.25A.75.75 0 0 1 4 13.25V2.75Z"></path>
+          </svg>
+        </button>
+        <button type="button" id="blessingDismissBtn" class="blessing-ctrl-btn" aria-label="收合頁首祝福列" title="暫時收合">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
   <!-- ==================== 前台：結緣首頁 ==================== -->
   <main id="publicView" class="container">
 
@@ -657,6 +769,7 @@
         <div class="field">
           <label for="inputNote">想對大家分享的一句話／祝福（選填）</label>
           <textarea id="inputNote" class="input" rows="2" placeholder="願大家都在日常中安住、喜樂平安..."></textarea>
+          <span class="hint" style="color:var(--sage-dark)">※ 填寫的祝福將匿名分享於網站頁首，傳遞給大家（經主揪確認後公開；寄件相關備註請勿填寫於此）</span>
         </div>
 
         <label class="agree-box">
@@ -1129,6 +1242,30 @@
     </div>
   </div>
 
+  <!-- 匿名祝福牆彈窗（原生 dialog） -->
+  <dialog id="blessingWallDialog" class="blessing-dialog" closedby="any" aria-labelledby="blessingWallTitle">
+    <div class="blessing-dialog-head">
+      <div>
+        <h1 id="blessingWallTitle" class="serif">同行者的匿名祝福</h1>
+        <p style="font-size:12.5px;color:var(--ink-sub);margin-top:2px">每一句溫柔，都在日常裡陪伴彼此</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" value="close" class="blessing-ctrl-btn" style="width:32px;height:32px" aria-label="關閉祝福牆">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8"></path>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="blessing-dialog-body">
+      <ul id="blessingWallList" class="blessing-wall-list"></ul>
+    </div>
+    <div class="blessing-dialog-foot">
+      <span id="blessingWallCount" style="font-size:12.5px;color:var(--ink-sub)"></span>
+      <button type="button" id="blessingWallGoFormBtn" class="btn-primary" style="padding:8px 16px;font-size:13.5px;border-radius:999px">我也要留一句祝福 ↓</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -1140,6 +1277,13 @@
       let currentAdminPwd = '';
       let remoteUsedByStyle = null;
       let adminSearchQuery = '';
+      let publicBlessings = [];
+      let blessingIdx = 0;
+      let blessingPaused = false;
+      let blessingHoverPaused = false;
+      let blessingDismissed = false;
+      let blessingTimer = null;
+      let currentActiveTab = 'public';
 
       function getApiUrl() {
         const stored = localStorage.getItem(API_URL_KEY);
@@ -1643,7 +1787,16 @@
                 <div>寄送：${shipLabel}（${escapeHtml(item.destination)}／運費 NT$${feeNum}）</div>
                 <div>${payHtml}</div>
               </div>
-              ${item.note ? `<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px">💬 ${escapeHtml(item.note)}</div>` : ''}
+              ${item.note ? (() => {
+                const isPubNote = Number(item.note_public) === 1;
+                return `<div style="background:#fff;border:1px solid ${isPubNote ? 'rgba(79,109,86,0.32)' : 'var(--line)'};border-radius:10px;padding:8px 12px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                  <div style="flex:1;min-width:180px">💬 ${escapeHtml(item.note)}</div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                    <span class="status-pill ${isPubNote ? 'st-paid' : 'st-pending'}" style="font-size:11px;padding:2px 8px">${isPubNote ? '✨ 已公開於頁首' : '🔒 未公開'}</span>
+                    <button type="button" class="mini-btn ${isPubNote ? '' : 'sage'}" data-toggle-blessing="${escapeHtml(item.id)}" data-next-public="${isPubNote ? '0' : '1'}">${isPubNote ? '隱藏祝福' : '✨ 公開至頁首'}</button>
+                  </div>
+                </div>`;
+              })() : ''}
               <div class="bank-row">
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                   <select data-status-id="${item.id}" class="status-select input" style="width:auto;padding:6px 10px;font-size:13px;background:#fff">
@@ -1684,6 +1837,7 @@
       }
 
       function switchTab(tab) {
+        currentActiveTab = tab;
         const isPub = tab === 'public';
         document.getElementById('publicView').classList.toggle('hidden', !isPub);
         document.getElementById('adminView').classList.toggle('hidden', isPub);
@@ -1691,6 +1845,7 @@
         document.getElementById('navAdminBtn').classList.toggle('active', !isPub);
         document.getElementById('tabGalleryBtn').classList.toggle('active', isPub);
         document.getElementById('tabAdminBtn').classList.toggle('active', !isPub);
+        renderBlessingBar();
         if (isPub) renderPublic();
         else {
           document.getElementById('adminLoginBox').classList.toggle('hidden', adminAuthed);
@@ -1699,6 +1854,138 @@
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+
+      // ===== 頁首靜心祝福箋（方案 B：匿名淡入淡出輪播 + 原生 dialog 祝福牆）=====
+      const blessingBarEl = document.getElementById('blessingBar');
+      const blessingTextBtnEl = document.getElementById('blessingTextBtn');
+      const blessingTogglePauseBtnEl = document.getElementById('blessingTogglePauseBtn');
+      const blessingIconPauseEl = document.getElementById('blessingIconPause');
+      const blessingIconPlayEl = document.getElementById('blessingIconPlay');
+      const blessingDismissBtnEl = document.getElementById('blessingDismissBtn');
+      const blessingBadgeBtnEl = document.getElementById('blessingBadgeBtn');
+      const blessingWallDialogEl = document.getElementById('blessingWallDialog');
+      const blessingWallListEl = document.getElementById('blessingWallList');
+      const blessingWallCountEl = document.getElementById('blessingWallCount');
+      const blessingWallGoFormBtnEl = document.getElementById('blessingWallGoFormBtn');
+
+      function getActiveBlessings() {
+        if (getApiUrl()) return publicBlessings;
+        return (state.claims || [])
+          .filter(c => c.status !== 'cancelled' && Number(c.note_public) === 1 && String(c.note || '').trim())
+          .map(c => String(c.note || '').trim());
+      }
+
+      function stopBlessingTimer() {
+        if (blessingTimer) {
+          clearInterval(blessingTimer);
+          blessingTimer = null;
+        }
+      }
+
+      function updateBlessingPauseUi() {
+        blessingIconPauseEl.classList.toggle('hidden', blessingPaused);
+        blessingIconPlayEl.classList.toggle('hidden', !blessingPaused);
+        blessingTogglePauseBtnEl.setAttribute('aria-label', blessingPaused ? '繼續祝福輪播' : '暫停祝福輪播');
+        blessingTogglePauseBtnEl.setAttribute('title', blessingPaused ? '繼續輪播' : '暫停');
+      }
+
+      function renderBlessingCurrent() {
+        const list = getActiveBlessings();
+        if (!list.length) return;
+        const text = list[blessingIdx % list.length];
+        blessingTextBtnEl.textContent = `「${text}」`;
+      }
+
+      function renderBlessingBar() {
+        const list = getActiveBlessings();
+        const shouldShow = currentActiveTab === 'public' && !blessingDismissed && list.length > 0;
+        blessingBarEl.classList.toggle('hidden', !shouldShow);
+        stopBlessingTimer();
+        if (!shouldShow) return;
+
+        if (blessingIdx >= list.length) blessingIdx = 0;
+        blessingTextBtnEl.classList.remove('is-fading');
+        renderBlessingCurrent();
+        blessingTogglePauseBtnEl.classList.toggle('hidden', list.length <= 1);
+        updateBlessingPauseUi();
+
+        if (list.length > 1) {
+          blessingTimer = setInterval(() => {
+            if (blessingPaused || blessingHoverPaused) return;
+            blessingTextBtnEl.classList.add('is-fading');
+            setTimeout(() => {
+              const cur = getActiveBlessings();
+              if (!cur.length) return;
+              blessingIdx = (blessingIdx + 1) % cur.length;
+              renderBlessingCurrent();
+              blessingTextBtnEl.classList.remove('is-fading');
+            }, 300);
+          }, 5000);
+        }
+      }
+
+      function openBlessingWall() {
+        const list = getActiveBlessings();
+        if (!list.length) return;
+        blessingWallListEl.replaceChildren();
+        list.forEach((text) => {
+          const li = document.createElement('li');
+          li.className = 'blessing-wall-item serif';
+          const mark = document.createElement('span');
+          mark.className = 'bw-mark';
+          mark.setAttribute('aria-hidden', 'true');
+          mark.textContent = '✦';
+          const span = document.createElement('span');
+          span.textContent = text;
+          li.append(mark, span);
+          blessingWallListEl.append(li);
+        });
+        blessingWallCountEl.textContent = `共 ${list.length} 則匿名祝福`;
+        if (!blessingWallDialogEl.open) {
+          blessingWallDialogEl.showModal();
+        }
+      }
+
+      // Safari fallback for <dialog closedby="any">
+      if (blessingWallDialogEl && !('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (e, el) => {
+          const r = el.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        blessingWallDialogEl.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e, blessingWallDialogEl); });
+        blessingWallDialogEl.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e, blessingWallDialogEl)) blessingWallDialogEl.close(); });
+      }
+      blessingWallDialogEl.addEventListener('close', () => { blessingWallDialogEl.returnValue = ''; });
+
+      blessingBarEl.addEventListener('mouseenter', () => { blessingHoverPaused = true; });
+      blessingBarEl.addEventListener('mouseleave', () => { blessingHoverPaused = false; });
+      blessingBarEl.addEventListener('focusin', () => { blessingHoverPaused = true; });
+      blessingBarEl.addEventListener('focusout', () => { blessingHoverPaused = false; });
+
+      blessingTogglePauseBtnEl.addEventListener('click', () => {
+        blessingPaused = !blessingPaused;
+        updateBlessingPauseUi();
+      });
+      blessingDismissBtnEl.addEventListener('click', () => {
+        blessingDismissed = true;
+        renderBlessingBar();
+      });
+      blessingTextBtnEl.addEventListener('click', openBlessingWall);
+      blessingBadgeBtnEl.addEventListener('click', openBlessingWall);
+      blessingWallGoFormBtnEl.addEventListener('click', () => {
+        blessingWallDialogEl.close();
+        switchTab('public');
+        setTimeout(() => {
+          const noteEl = document.getElementById('inputNote');
+          if (noteEl) {
+            noteEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            noteEl.focus({ preventScroll: true });
+          } else {
+            document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 80);
+      });
 
       document.getElementById('brandHomeBtn').addEventListener('click', () => switchTab('public'));
       document.getElementById('navPublicBtn').addEventListener('click', () => switchTab('public'));
@@ -2179,15 +2466,22 @@
       async function syncPublicFromCloud() {
         const url = getApiUrl();
         updateSyncBadges();
-        if (!url) return;
+        if (!url) {
+          renderBlessingBar();
+          return;
+        }
         try {
           const data = await apiGet({ action: 'public' });
           if (data && data.ok) {
             state.config = Object.assign({}, state.config, data.config || {});
             if (Array.isArray(data.styles) && data.styles.length) state.styles = data.styles;
             remoteUsedByStyle = data.usedByStyle || {};
+            publicBlessings = Array.isArray(data.blessings)
+              ? data.blessings.map(s => String(s || '').trim()).filter(Boolean)
+              : [];
             saveState();
             renderPublic();
+            renderBlessingBar();
           }
         } catch (err) {
           console.warn('Cloud sync failed:', err);
@@ -2863,6 +3157,40 @@
             window.open(gmailUrl, '_blank', 'noopener');
             showToast(`已開啟 Gmail 寄信視窗給 ${to}`);
           }
+          return;
+        }
+        const toggleBlessingBtn = e.target.closest('[data-toggle-blessing]');
+        if (toggleBlessingBtn) {
+          const r = state.claims.find(c => c.id === toggleBlessingBtn.dataset.toggleBlessing);
+          if (!r) return;
+          const nextPub = toggleBlessingBtn.dataset.nextPublic === '1' ? 1 : 0;
+          const prevPub = Number(r.note_public) === 1 ? 1 : 0;
+          toggleBlessingBtn.disabled = true;
+          r.note_public = nextPub;
+          if (getApiUrl() && currentAdminPwd) {
+            try {
+              const res = await apiPost({
+                action: 'admin_update_claim',
+                password: currentAdminPwd,
+                id: r.id,
+                note_public: nextPub
+              });
+              if (!res || !res.ok) {
+                r.note_public = prevPub;
+                renderAdmin();
+                return showToast((res && res.error) || '雲端更新祝福公開狀態失敗');
+              }
+              await syncPublicFromCloud();
+            } catch (err) {
+              r.note_public = prevPub;
+              renderAdmin();
+              return showToast('網路連線異常，祝福狀態未同步至雲端');
+            }
+          }
+          saveState();
+          renderAdmin();
+          renderBlessingBar();
+          showToast(nextPub ? '✨ 已公開此則匿名祝福至頁首' : '🔒 已將此則祝福設為隱藏');
           return;
         }
         const del = e.target.closest('[data-delete-claim]');
